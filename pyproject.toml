@@ -35,6 +35,14 @@ replace = 'version = "{new_version}"'
 [tool.hatch.build.targets.wheel]
 packages = ["kirin"]
 
+[tool.hatch.build.targets.wheel.shared-data]
+# Also install the skill at the top-level `skills/` prefix so that agent
+# skill loaders that scan for `<site-packages>/skills/*/SKILL.md` find it.
+"kirin/skills/kirin" = "skills/kirin"
+
+[tool.hatch.build.targets.sdist]
+include = ["/kirin", "/tests", "/docs", "/README.md"]
+
 [tool.pytest.ini_options]
 addopts = "-v --cov=kirin --cov-report=term-missing"
 testpaths = ["tests"]
@@ -70,6 +78,10 @@ docs = { features = ["docs"], solve-group = "default" }
 pytest = "*"
 pytest-cov = "*"
 ruff = "==0.8.4"
+
+[tool.pixi.feature.tests.pypi-dependencies]
+# PyPI-only packages for testing (wheel-building smoke test)
+build = "*"
 
 [tool.pixi.feature.tests.tasks]
 test = "pytest --durations=10 --tb=short"

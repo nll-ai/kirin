@@ -117,5 +117,13 @@ __all__ = [
     "UnsupportedFormatError",
     "ViewLinkMode",
     "query",
+    "skill_path",
     "verify_cas_support",
 ]
+
+
+def skill_path() -> str:
+    """Return the path of the bundled agent ``SKILL.md`` for this package."""
+    from kirin.skills import skill_path as _skill_path
+
+    return _skill_path()

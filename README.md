@@ -54,6 +54,20 @@ CLI-free, S3-compatible, enterprise SSO, or locked-down network setups:
 - **Locked-down networks**: `HttpProxyBackend` implements `StorageBackend` over
   Kirin Wire Protocol v1 with zero cloud credentials on client machines.
 
+## Agent Skill
+
+Kirin ships a coding-agent skill (`SKILL.md`) inside the package, so
+`pip install kirin` installs it too. Skill loaders that scan
+`<site-packages>/skills/*/SKILL.md` pick it up automatically; from Python:
+
+```python
+import kirin
+kirin.skill_path()  # path to the bundled SKILL.md
+```
+
+It covers the five objects, the six non-negotiable rules, the per-dataset
+`README.md` loop, common tasks, and reproducing a result from a pinned commit.
+
 ## Development
 
 ```bash
