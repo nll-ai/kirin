@@ -2627,7 +2627,10 @@ If <code>expected_version.e_tag is None and expected_version.version is None</co
     batches of <code>&lt;= 1000</code> keys (matching S3 <code>DeleteObjects</code>), and on
     <code>FileNotFoundError</code> with <code>missing_ok=True</code> falls back to per-key deletes
     ignoring only <code>FileNotFoundError</code> (propagating auth/I/O errors
-    immediately).</li>
+    immediately). With <code>missing_ok=False</code>, it first verifies every key via
+    <code>obstore.head()</code> and raises <code>ObjectNotFoundError</code> naming the first missing
+    key <em>before</em> any deletion, because bulk delete on S3 and <code>MemoryStore</code> is
+    silent about absent keys (all-or-nothing semantics).</li>
 </ul>
 <h2 id="error-handling">Error Handling</h2>
 <p>Storage-layer exception hierarchy in <code>kirin.exceptions</code> (every class inherits

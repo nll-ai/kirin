@@ -556,19 +556,30 @@
   <code>(HeadManifest, resp.info.version)</code> without sourcing the CAS token from
   <code>backend.head</code>.</li>
 <li>[x] <strong>ENG-CMT-006</strong>: When <code>CommitEngine.create_dataset(dataset_name,
-  description="", exist_ok=False)</code> is called, the system shall validate
-  <code>description</code> (<code>type(v) is str</code>, strict UTF-8, no <code>{"Cc", "Cf", "Cs"}</code> except
-  <code>\n</code>/<code>\t</code>, raising <code>ValueError</code>; encoded <code>head.json &lt;= HEAD_MAX_BYTES</code>,
-  raising <code>PayloadTooLargeError</code>), write <code>head.json</code> with <code>head=None</code> and
-  <code>commit_count=0</code> via <code>backend.put_if_absent</code>, and return the created
-  <code>HeadManifest</code>.</li>
+  description="", exist_ok=False, seed_readme=True)</code> is called, the system
+  shall validate <code>description</code> (<code>type(v) is str</code>, strict UTF-8, no
+  <code>{"Cc", "Cf", "Cs"}</code> except <code>\n</code>/<code>\t</code>, raising <code>ValueError</code>; encoded
+  <code>head.json &lt;= HEAD_MAX_BYTES</code>, raising <code>PayloadTooLargeError</code>), write
+  <code>head.json</code> with <code>head=None</code> and <code>commit_count=0</code> via
+  <code>backend.put_if_absent</code>, and return the created <code>HeadManifest</code> (with
+  <code>seed_readme=False</code>) or the <code>HeadManifest</code> of the seeded first commit (with
+  <code>seed_readme=True</code>).</li>
+<li>[x] <strong>ENG-CMT-051</strong>: Where <code>seed_readme=True</code> (the default) and the dataset was
+  newly created, the system shall immediately make the dataset's first commit
+  contain exactly one file <code>README.md</code> (<code>content_type="text/markdown"</code>) rendered
+  by <code>render_seed_readme(dataset_name, description)</code> starting with
+  <code># &lt;dataset_name&gt;</code> and including the description and a
+  <code>## Why this dataset exists</code> section, tagged <code>init</code>, with
+  <code>expected_parent=None</code>; a crash between the <code>head.json</code> write and the seed
+  commit shall leave a valid empty dataset.</li>
 <li>[x] <strong>ENG-CMT-007</strong>: If <code>CommitEngine.create_dataset</code> encounters
   <code>ObjectAlreadyExistsError</code> with <code>exist_ok=False</code>, then the system shall raise
   <code>DatasetAlreadyExistsError</code>.</li>
 <li>[x] <strong>ENG-CMT-008</strong>: If <code>CommitEngine.create_dataset</code> encounters
   <code>ObjectAlreadyExistsError</code> with <code>exist_ok=True</code>, then the system shall
-  re-read and return the existing <code>HeadManifest</code>, raising
-  <code>ConcurrentCommitError</code> if deleted concurrently.</li>
+  re-read and return the existing <code>HeadManifest</code> unchanged (never seeding a
+  README into an existing dataset), raising <code>ConcurrentCommitError</code> if deleted
+  concurrently.</li>
 <li>[x] <strong>ENG-CMT-009</strong>: When <code>CommitEngine.update_description(dataset_name,
   description)</code> is called, the system shall validate <code>description</code> with the
   same rules as <code>create_dataset</code>, read <code>(head, version)</code> via <code>read_head</code>

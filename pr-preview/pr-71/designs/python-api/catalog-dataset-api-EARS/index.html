@@ -580,11 +580,12 @@
   (<code>InvalidPathError</code>/<code>TypeError</code> on invalid name in <code>has_dataset</code>), and
   exception-free <code>False</code> for non-<code>str</code> or invalid names in <code>__contains__</code>.</li>
 <li>[x] <strong>API-CAT-013</strong>: When <code>Catalog.create_dataset(name, description="",
-  exist_ok=False)</code> succeeds, the system shall create <code>head.json</code> via
-  <code>CommitEngine.create_dataset</code> and return an attached <code>Dataset</code> constructed
+  exist_ok=False, seed_readme=True)</code> succeeds, the system shall create
+  <code>head.json</code> (and the seeded <code>README.md</code> first commit when <code>seed_readme=True</code>)
+  via <code>CommitEngine.create_dataset</code> and return an attached <code>Dataset</code> constructed
   via <code>Dataset.from_components</code> sharing the catalog's engine and cache with
-  <code>_head_loaded = True</code> and <code>_observed_head</code> set to the created or existing
-  <code>HeadManifest</code>.</li>
+  <code>_head_loaded = True</code> and <code>_observed_head</code> set to the resulting <code>HeadManifest</code>
+  (so <code>current_commit</code> is the seed commit and <code>read_text("README.md")</code> works).</li>
 <li>[x] <strong>API-CAT-014</strong>: If <code>Catalog.create_dataset</code> runs with <code>exist_ok=False</code>
   on an existing dataset, then the system shall raise
   <code>DatasetAlreadyExistsError</code>.</li>

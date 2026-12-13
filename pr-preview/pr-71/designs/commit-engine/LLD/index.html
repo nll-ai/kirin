@@ -1758,7 +1758,8 @@ class CommitEngine:
 <li>Maps <code>PayloadTooLargeError</code> -&gt; <code>CorruptManifestError</code>.</li>
 <li>Returns <code>(parse_head_manifest(resp.data, dataset_name=dataset_name),
     resp.info.version)</code>.</li>
-<li><strong><code>create_dataset(dataset_name, description="", *, exist_ok=False)</code></strong>:</li>
+<li><strong><code>create_dataset(dataset_name, description="", *, exist_ok=False,
+  seed_readme=True)</code></strong>:</li>
 <li>Validates <code>dataset_name</code> and <code>description</code> (<code>type(description) is str</code>,
     strict UTF-8, no <code>{"Cc", "Cf", "Cs"}</code> except <code>\n</code> and <code>\t</code> -&gt; <code>ValueError</code>).</li>
 <li>Serializes <code>HeadManifest(format_version=1, dataset_name=dataset_name,
@@ -1769,9 +1770,26 @@ class CommitEngine:
 <li>On <code>ObjectAlreadyExistsError</code>:<ul>
 <li>If <code>not exist_ok</code>: raises <code>DatasetAlreadyExistsError(dataset_name)</code>.</li>
 <li>If <code>exist_ok</code>: reads and returns current head via <code>read_head()</code> (if
-  deleted concurrently in between, raises <code>ConcurrentCommitError</code>).</li>
+  deleted concurrently in between, raises <code>ConcurrentCommitError</code>). Never
+  seeds a README into an already-existing dataset.</li>
 </ul>
 </li>
+<li><strong>Seeded README</strong> (<code>seed_readme=True</code>, the default): after <code>head.json</code> is
+    written for a <em>new</em> dataset, immediately runs <code>commit(dataset_name,
+    "Initialize dataset README", add_files=[FileAddition("README.md",
+    render_seed_readme(dataset_name, description), content_type=
+    "text/markdown")], tags=["init"], expected_parent=None)</code> and returns the
+    resulting <code>HeadManifest</code>. <code>render_seed_readme</code> emits <code># &lt;name&gt;</code>, the
+    description (when non-blank), and <code>## Why this dataset exists</code> /
+    <code>## How to use it</code> placeholder sections. With <code>seed_readme=False</code>, returns
+    the empty <code>HeadManifest</code> (<code>head=None</code>, <code>commit_count=0</code>) directly.</li>
+<li><strong>Crash safety</strong>: a crash between the <code>head.json</code> write and the seed
+    commit leaves a valid empty dataset (the pre-seed state); the next
+    <code>commit()</code> on it behaves as a normal first commit.</li>
+<li><strong>Design intent</strong>: the README is an ordinary versioned file with no engine
+    magic. Agents and callers rewrite it wholesale (via <code>commit(add_files=
+    {"README.md": ...})</code>) whenever their understanding of the dataset changes;
+    every rewrite is a commit and all prior versions remain in history.</li>
 <li><strong><code>update_description(dataset_name, description)</code></strong>:</li>
 <li>Validates <code>dataset_name</code> and <code>description</code> (same rules as
     <code>create_dataset</code>).</li>

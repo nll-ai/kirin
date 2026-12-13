@@ -689,6 +689,10 @@
 <li>[x] <strong>STOR-OPS-058</strong>: If <code>obstore</code> raises <code>NotSupportedError</code> or a
   non-<code>LocalStore</code> raises <code>NotImplementedError</code>, then the system shall raise
   <code>StorageNotSupportedError</code>.</li>
+<li>[x] <strong>STOR-OPS-059</strong>: If <code>delete_many</code> is called with <code>missing_ok=False</code> and any
+  key is absent, then the system shall raise <code>ObjectNotFoundError</code> naming the
+  first missing key before deleting any object (verified via <code>head()</code> because
+  bulk delete is silent about missing keys on S3 and <code>MemoryStore</code>).</li>
 </ul>
 <h2 id="related-documents">Related Documents</h2>
 <ul>
