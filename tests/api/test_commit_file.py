@@ -107,7 +107,8 @@ def test_file_download_to_cached_uncached_and_containment(tmp_path):
 def test_commit_facade_properties_repr_delegation_and_diff(tmp_path):
     """Commit exposes immutable metadata, truncated repr, materialize, local_files."""
     catalog = Catalog("memory://")
-    ds = catalog.create_dataset("models")
+    # Opt out of the README seed so is_initial/diff assertions see one clean commit.
+    ds = catalog.create_dataset("models", seed_readme=False)
     long_msg = "A" * 70
     ds.commit(long_msg, add_files={"a.txt": b"one"})
     c1 = ds.current_commit

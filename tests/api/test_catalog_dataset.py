@@ -136,7 +136,10 @@ def test_catalog_api_constructors_crud_gc_and_no_provider_kwargs(tmp_path):
     assert ds.name == "sales"
     assert ds.description == "Monthly sales"
     assert ds.exists() is True
-    assert ds.current_commit is None
+    # Seeded README is the first commit and the dataset's only file.
+    assert ds.current_commit is not None
+    assert ds.list_files() == ["README.md"]
+    assert "Monthly sales" in ds.read_text("README.md")
     assert "sales" in catalog
     assert catalog.has_dataset("sales") is True
     assert catalog.datasets() == ["sales"]
@@ -260,3 +263,30 @@ def test_dataset_state_machine_concurrency_and_detached_mode(tmp_path):
         ds_corrupt.latest_commit()
     with pytest.raises(CorruptManifestError):
         ds_corrupt.checkout()
+
+
+# @spec API-CAT-005
+@pytest.mark.parametrize(
+    "contents", ["# My dataset\n\nprose\n", "# CRLF\r\nfrom Windows\r\n", "nul\x00byte"]
+)
+def test_add_files_string_with_newline_is_contents_not_path_and_raises_type_error(
+    tmp_path, contents
+):
+    """Text passed as str (not bytes) raises a TypeError naming the fix."""
+    with pytest.raises(TypeError, match="encode"):
+        normalize_add_files({"README.md": contents})
+    # A legitimate single-line path still works.
+    out = normalize_add_files({"notes.txt": str(tmp_path / "notes.txt")})
+    assert out[0].source == tmp_path / "notes.txt"
+
+
+# @spec ENG-CMT-028
+def test_concurrent_commit_error_message_names_refresh():
+    """ConcurrentCommitError tells the agent to refresh() before retrying."""
+    catalog = Catalog("memory://")
+    ds = catalog.create_dataset("race", seed_readme=False)
+    ds.commit("c1", add_files={"a.txt": b"a"})
+    stale = catalog.get_dataset("race")
+    ds.commit("c2", add_files={"a.txt": b"b"})
+    with pytest.raises(ConcurrentCommitError, match="refresh"):
+        stale.commit("stale", add_files={"c.txt": b"c"})

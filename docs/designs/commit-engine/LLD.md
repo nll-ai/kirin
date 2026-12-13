@@ -470,7 +470,8 @@ class CommitEngine:
   - Maps `PayloadTooLargeError` -> `CorruptManifestError`.
   - Returns `(parse_head_manifest(resp.data, dataset_name=dataset_name),
     resp.info.version)`.
-- **`create_dataset(dataset_name, description="", *, exist_ok=False)`**:
+- **`create_dataset(dataset_name, description="", *, exist_ok=False,
+  seed_readme=True)`**:
   - Validates `dataset_name` and `description` (`type(description) is str`,
     strict UTF-8, no `{"Cc", "Cf", "Cs"}` except `\n` and `\t` -> `ValueError`).
   - Serializes `HeadManifest(format_version=1, dataset_name=dataset_name,
@@ -481,7 +482,24 @@ class CommitEngine:
   - On `ObjectAlreadyExistsError`:
     - If `not exist_ok`: raises `DatasetAlreadyExistsError(dataset_name)`.
     - If `exist_ok`: reads and returns current head via `read_head()` (if
-      deleted concurrently in between, raises `ConcurrentCommitError`).
+      deleted concurrently in between, raises `ConcurrentCommitError`). Never
+      seeds a README into an already-existing dataset.
+  - **Seeded README** (`seed_readme=True`, the default): after `head.json` is
+    written for a *new* dataset, immediately runs `commit(dataset_name,
+    "Initialize dataset README", add_files=[FileAddition("README.md",
+    render_seed_readme(dataset_name, description), content_type=
+    "text/markdown")], tags=["init"], expected_parent=None)` and returns the
+    resulting `HeadManifest`. `render_seed_readme` emits `# <name>`, the
+    description (when non-blank), and `## Why this dataset exists` /
+    `## How to use it` placeholder sections. With `seed_readme=False`, returns
+    the empty `HeadManifest` (`head=None`, `commit_count=0`) directly.
+  - **Crash safety**: a crash between the `head.json` write and the seed
+    commit leaves a valid empty dataset (the pre-seed state); the next
+    `commit()` on it behaves as a normal first commit.
+  - **Design intent**: the README is an ordinary versioned file with no engine
+    magic. Agents and callers rewrite it wholesale (via `commit(add_files=
+    {"README.md": ...})`) whenever their understanding of the dataset changes;
+    every rewrite is a commit and all prior versions remain in history.
 - **`update_description(dataset_name, description)`**:
   - Validates `dataset_name` and `description` (same rules as
     `create_dataset`).

@@ -39,8 +39,13 @@ def test_dataset_lifecycle_and_description_updates(tmp_path):
             engine.read_head("INVALID")
 
         head = engine.create_dataset("sales", description="Initial desc")
-        assert head.head is None
-        assert head.commit_count == 0
+        # Seeded README is the first commit; dataset is never born empty.
+        assert head.commit_count == 1
+        seed = engine.get_commit("sales", head.head)
+        assert list(seed.files) == ["README.md"]
+        assert b"# sales" in engine.blob_store.read_verified_bytes(
+            seed.files["README.md"].hash, seed.files["README.md"].size
+        )
         assert engine.dataset_exists("sales") is True
         assert engine.list_datasets() == ["sales"]
 
@@ -48,6 +53,11 @@ def test_dataset_lifecycle_and_description_updates(tmp_path):
             engine.create_dataset("sales", exist_ok=False)
         existing = engine.create_dataset("sales", exist_ok=True)
         assert existing.description == "Initial desc"
+        assert existing.commit_count == 1  # exist_ok never re-seeds
+
+        # seed_readme=False preserves the legacy empty-dataset behavior
+        bare = engine.create_dataset("bare", seed_readme=False)
+        assert bare.head is None and bare.commit_count == 0
 
         # Oversize description rejected
         with pytest.raises(PayloadTooLargeError):
@@ -55,11 +65,12 @@ def test_dataset_lifecycle_and_description_updates(tmp_path):
 
         updated = engine.update_description("sales", "Updated desc")
         assert updated.description == "Updated desc"
-        assert updated.head is None
-        assert updated.commit_count == 0
+        assert updated.head == head.head  # description edit never changes head
+        assert updated.commit_count == 1
 
         # Delete removes dataset from list_datasets (even on LocalStore)
         engine.delete_dataset("sales")
+        engine.delete_dataset("bare")
         assert engine.dataset_exists("sales") is False
         assert engine.list_datasets() == []
         with pytest.raises(DatasetNotFoundError):
@@ -304,3 +315,90 @@ def test_history_short_hash_diff_cycles_and_error_str():
     head_bytes = backend.get_bytes(head_key("ds")).data
     head_dict = json.loads(head_bytes)
     assert head_dict["head"] == r2.manifest.hash
+
+
+# @spec ENG-CMT-051
+def test_create_dataset_seeds_readme_as_first_commit_and_agent_rewrites_it(tmp_path):
+    """New datasets are born with a README; an agent rewrites it wholesale via commit."""
+    catalog_backend = resolve_backend(tmp_path / "repo")
+    engine = CommitEngine(catalog_backend)
+
+    head = engine.create_dataset(
+        "churn", description="Customer churn features for the retention model."
+    )
+    assert head.commit_count == 1
+    assert head.head is not None
+
+    seed = engine.get_commit("churn", head.head)
+    assert seed.parent_hash is None
+    assert seed.tags == ("init",)
+    assert seed.files["README.md"].content_type == "text/markdown"
+    readme = engine.blob_store.read_verified_bytes(
+        seed.files["README.md"].hash, seed.files["README.md"].size
+    ).decode("utf-8")
+    assert readme.startswith("# churn\n")
+    assert "Customer churn features for the retention model." in readme
+    assert "## Why this dataset exists" in readme
+
+    # An agent later rewrites the whole README in a normal commit.
+    rewritten = "# churn\n\nPivoted to full-year analysis after Q4 proved too noisy.\n"
+    r2 = engine.commit(
+        "churn",
+        "Rewrite README: pivot to full-year analysis",
+        add_files=[FileAddition("README.md", rewritten.encode("utf-8"))],
+    )
+    assert r2.manifest.parent_hash == head.head
+    assert r2.head.commit_count == 2
+    latest = engine.get_commit("churn", r2.manifest.hash)
+    assert (
+        engine.blob_store.read_verified_bytes(
+            latest.files["README.md"].hash, latest.files["README.md"].size
+        ).decode("utf-8")
+        == rewritten
+    )
+    # The old README is still recoverable from history.
+    assert "Customer churn features" in engine.blob_store.read_verified_bytes(
+        seed.files["README.md"].hash, seed.files["README.md"].size
+    ).decode("utf-8")
+
+    # Empty description still yields a well-formed seed with no stray blank section.
+    bare_head = engine.create_dataset("nodesc")
+    bare = engine.get_commit("nodesc", bare_head.head)
+    bare_text = engine.blob_store.read_verified_bytes(
+        bare.files["README.md"].hash, bare.files["README.md"].size
+    ).decode("utf-8")
+    assert bare_text.startswith("# nodesc\n\n## Why this dataset exists")
+
+
+# @spec ENG-CMT-051
+def test_create_dataset_crash_between_head_and_seed_leaves_valid_empty_dataset(
+    monkeypatch,
+):
+    """A failure during the seed commit leaves a well-formed empty dataset."""
+    backend = resolve_backend("memory://")
+    engine = CommitEngine(backend)
+    real_commit = engine.commit
+
+    def boom(*a, **k):
+        raise RuntimeError("simulated crash during seed")
+
+    monkeypatch.setattr(engine, "commit", boom)
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        engine.create_dataset("crashy", description="should not seed")
+
+    head = engine.read_head("crashy")
+    assert head is not None
+    assert head[0].head is None and head[0].commit_count == 0
+    assert engine.list_datasets() == ["crashy"]
+
+    # exist_ok=True returns the empty head and does NOT retroactively seed.
+    monkeypatch.setattr(engine, "commit", real_commit)
+    again = engine.create_dataset("crashy", exist_ok=True)
+    assert again.head is None and again.commit_count == 0
+
+    # The dataset behaves as a normal first-commit target afterwards.
+    r = engine.commit(
+        "crashy", "first real commit", add_files=[FileAddition("a.txt", b"a")]
+    )
+    assert r.head.commit_count == 1
+    assert r.manifest.parent_hash is None

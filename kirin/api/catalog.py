@@ -100,10 +100,11 @@ class Catalog:
         description: str = "",
         *,
         exist_ok: bool = False,
+        seed_readme: bool = True,
     ) -> Dataset:
-        """Create a dataset in this catalog and return an attached Dataset handle."""
+        """Create a dataset (with a seeded README.md) and return an attached handle."""
         head = self.engine.create_dataset(
-            name, description=description, exist_ok=exist_ok
+            name, description=description, exist_ok=exist_ok, seed_readme=seed_readme
         )
         return Dataset.from_components(
             head.dataset_name,

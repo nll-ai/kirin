@@ -73,8 +73,20 @@ def resolve_cache_option(cache: CacheOption, root_uri: str) -> LocalCache | None
 
 
 def validate_stream_or_source(value: Any) -> Path | bytes | BinaryIO:
-    """Validate and convert one Mapping value or FileAddition source."""
+    """Validate and convert one Mapping value or FileAddition source.
+
+    A ``str`` is always a local filesystem path, never file contents. Passing
+    file contents as a ``str`` is the single most common agent mistake (it
+    would otherwise surface as a baffling ``FileNotFoundError`` whose
+    "filename" is the contents), so strings that cannot be paths raise
+    ``TypeError`` with the fix spelled out.
+    """
     if isinstance(value, str):
+        if "\n" in value or "\r" in value or "\x00" in value:
+            raise TypeError(
+                "add_files str values are local file paths, never file contents; "
+                "encode text with .encode('utf-8') or write it to a file first"
+            )
         return Path(value)
     if isinstance(value, (Path, bytes)):
         return value

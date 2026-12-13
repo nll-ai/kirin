@@ -23,19 +23,30 @@
   `(HeadManifest, resp.info.version)` without sourcing the CAS token from
   `backend.head`.
 - [x] **ENG-CMT-006**: When `CommitEngine.create_dataset(dataset_name,
-  description="", exist_ok=False)` is called, the system shall validate
-  `description` (`type(v) is str`, strict UTF-8, no `{"Cc", "Cf", "Cs"}` except
-  `\n`/`\t`, raising `ValueError`; encoded `head.json <= HEAD_MAX_BYTES`,
-  raising `PayloadTooLargeError`), write `head.json` with `head=None` and
-  `commit_count=0` via `backend.put_if_absent`, and return the created
-  `HeadManifest`.
+  description="", exist_ok=False, seed_readme=True)` is called, the system
+  shall validate `description` (`type(v) is str`, strict UTF-8, no
+  `{"Cc", "Cf", "Cs"}` except `\n`/`\t`, raising `ValueError`; encoded
+  `head.json <= HEAD_MAX_BYTES`, raising `PayloadTooLargeError`), write
+  `head.json` with `head=None` and `commit_count=0` via
+  `backend.put_if_absent`, and return the created `HeadManifest` (with
+  `seed_readme=False`) or the `HeadManifest` of the seeded first commit (with
+  `seed_readme=True`).
+- [x] **ENG-CMT-051**: Where `seed_readme=True` (the default) and the dataset was
+  newly created, the system shall immediately make the dataset's first commit
+  contain exactly one file `README.md` (`content_type="text/markdown"`) rendered
+  by `render_seed_readme(dataset_name, description)` starting with
+  `# <dataset_name>` and including the description and a
+  `## Why this dataset exists` section, tagged `init`, with
+  `expected_parent=None`; a crash between the `head.json` write and the seed
+  commit shall leave a valid empty dataset.
 - [x] **ENG-CMT-007**: If `CommitEngine.create_dataset` encounters
   `ObjectAlreadyExistsError` with `exist_ok=False`, then the system shall raise
   `DatasetAlreadyExistsError`.
 - [x] **ENG-CMT-008**: If `CommitEngine.create_dataset` encounters
   `ObjectAlreadyExistsError` with `exist_ok=True`, then the system shall
-  re-read and return the existing `HeadManifest`, raising
-  `ConcurrentCommitError` if deleted concurrently.
+  re-read and return the existing `HeadManifest` unchanged (never seeding a
+  README into an existing dataset), raising `ConcurrentCommitError` if deleted
+  concurrently.
 - [x] **ENG-CMT-009**: When `CommitEngine.update_description(dataset_name,
   description)` is called, the system shall validate `description` with the
   same rules as `create_dataset`, read `(head, version)` via `read_head`

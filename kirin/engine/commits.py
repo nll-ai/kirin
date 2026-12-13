@@ -6,7 +6,7 @@
       ENG-CMT-016, ENG-CMT-020, ENG-CMT-021, ENG-CMT-022, ENG-CMT-023,
       ENG-CMT-024, ENG-CMT-025, ENG-CMT-026, ENG-CMT-027, ENG-CMT-028,
       ENG-CMT-029, ENG-CMT-030, ENG-CMT-040, ENG-CMT-041, ENG-CMT-042,
-      ENG-CMT-043, ENG-CMT-044, ENG-CMT-045, ENG-CMT-050
+      ENG-CMT-043, ENG-CMT-044, ENG-CMT-045, ENG-CMT-050, ENG-CMT-051
 """
 
 from __future__ import annotations
@@ -202,6 +202,35 @@ def diff_commits(older: CommitManifest, newer: CommitManifest) -> CommitDiff:
     )
 
 
+README_PATH: str = "README.md"
+
+
+def render_seed_readme(dataset_name: str, description: str) -> bytes:
+    """Render the initial README.md seeded into every new dataset.
+
+    The README is an ordinary versioned file: callers and agents rewrite it
+    wholesale whenever their understanding of the dataset changes. This seed
+    only guarantees no dataset is born without context. Output is deterministic
+    in (name, description) so the seed blob deduplicates across catalogs.
+    """
+    title = f"# {dataset_name}"
+    lines = [title, ""]
+    if description.strip():
+        lines += [description.strip(), ""]
+    lines += [
+        "## Why this dataset exists",
+        "",
+        "_Replace this section with the purpose, scope, and intended audience of "
+        "the dataset._",
+        "",
+        "## How to use it",
+        "",
+        "_Describe the files, their schemas, and how they are produced._",
+        "",
+    ]
+    return "\n".join(lines).encode("utf-8")
+
+
 class CommitEngine:
     """Stateless linear commit engine over a thread-safe StorageBackend."""
 
@@ -289,8 +318,18 @@ class CommitEngine:
         description: str = "",
         *,
         exist_ok: bool = False,
+        seed_readme: bool = True,
     ) -> HeadManifest:
-        """Create an empty dataset head.json (head=None, commit_count=0)."""
+        """Create a new dataset and optionally seed its first commit with a README.
+
+        Writes ``head.json`` (so the dataset exists atomically), then when
+        ``seed_readme`` is True makes the dataset's first commit a
+        ``README.md`` rendered from ``description``. A crash between the two
+        leaves a valid empty dataset, which is the pre-seed state. If another
+        writer touches ``head.json`` between the seed's parent read and its
+        CAS, the seed raises ``ConcurrentCommitError`` and the dataset exists
+        without a README (the orphaned seed manifest is GC-reclaimable).
+        """
         valid_name = validate_dataset_name(dataset_name)
         valid_desc = validate_description(description, error_cls=ValueError)
         manifest = HeadManifest(
@@ -304,7 +343,6 @@ class CommitEngine:
         raw = serialize_head_manifest(manifest)
         try:
             self.storage_backend.put_if_absent(head_key(valid_name), raw)
-            return manifest
         except ObjectAlreadyExistsError:
             if not exist_ok:
                 raise DatasetAlreadyExistsError(valid_name) from None
@@ -316,6 +354,24 @@ class CommitEngine:
                     message=f"Dataset {valid_name!r} was deleted concurrently during creation",
                 ) from None
             return existing[0]
+
+        if not seed_readme:
+            return manifest
+
+        seed = self.commit(
+            valid_name,
+            "Initialize dataset README",
+            add_files=[
+                FileAddition(
+                    README_PATH,
+                    render_seed_readme(valid_name, valid_desc),
+                    content_type="text/markdown",
+                )
+            ],
+            tags=["init"],
+            expected_parent=None,
+        )
+        return seed.head
 
     def update_description(self, dataset_name: str, description: str) -> HeadManifest:
         """Update dataset description via CAS on head.json without changing head/count."""

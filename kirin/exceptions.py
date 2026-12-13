@@ -89,7 +89,8 @@ class ConcurrentCommitError(KirinError):
         self.expected_parent = expected_parent
         text = message or (
             f"Concurrent modification detected for dataset {dataset_name!r} "
-            f"(expected parent: {expected_parent!r})"
+            f"(expected parent: {expected_parent!r}); call dataset.refresh() to "
+            "load the new head before retrying"
         )
         super().__init__(text)
 

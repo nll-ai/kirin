@@ -26,14 +26,14 @@ def test_memory_delimiter_listing_gc_and_cloud_missing_put_if_match():
     """Delimiter listing finds datasets on memory://, GC scans them, missing CAS fails."""
     backend = resolve_backend("memory://")
     engine = CommitEngine(backend)
-    engine.create_dataset("sales")
+    engine.create_dataset("sales")  # seeds README (1 live blob)
     assert engine.list_datasets() == ["sales"]
 
     r = engine.commit("sales", "init", add_files=[FileAddition("a.txt", b"live")])
     gc = GarbageCollector(backend, engine)
     rep = gc.collect(dry_run=True)
     assert rep.scanned_datasets == 1
-    assert rep.live_blobs == 1
+    assert rep.live_blobs == 2  # README seed + a.txt
     assert rep.orphan_blobs == ()
 
     # Missing key on put_if_match -> PreconditionFailedError (even when store raises FileNotFoundError)
