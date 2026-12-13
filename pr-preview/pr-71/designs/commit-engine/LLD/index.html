@@ -1,0 +1,2406 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+        <link rel="prev" href="../../storage-backend/LLD/">
+      
+      
+        <link rel="next" href="../../local-cache/LLD/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Commit Engine - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#commit-engine-concurrency-low-level-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Commit Engine
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-models-kirinenginetypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Models (kirin.engine.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Models (kirin.engine.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fileaddition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FileAddition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blobref" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlobRef
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commitresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CommitResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commitdiff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CommitDiff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gcreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GCReport
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optional-commitcache-hook-kirinenginecommits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional CommitCache Hook (kirin.engine.commits)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#blobstore-design-kirinengineblobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlobStore Design (kirin.engine.blobs)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="BlobStore Design (kirin.engine.blobs)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upload-pass-2-toctou-verification-put_blob" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload &amp; Pass-2 TOCTOU Verification (put_blob)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-reads-downloads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified Reads &amp; Downloads
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commitengine-design-kirinenginecommits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CommitEngine Design (kirin.engine.commits)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CommitEngine Design (kirin.engine.commits)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dataset-lifecycle-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dataset Lifecycle Semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-step-crash-safe-commit-protocol-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-Step Crash-Safe Commit Protocol (commit)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commit-lookup-short-hash-resolution-and-history-traversal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit Lookup, Short-Hash Resolution, and History Traversal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pure-commit-diffing-diff_commits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pure Commit Diffing (diff_commits)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#garbagecollector-design-kirinenginegc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GarbageCollector Design (kirin.engine.gc)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GarbageCollector Design (kirin.engine.gc)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#operational-precondition-quiescence-scale-note" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operational Precondition (Quiescence) &amp; Scale Note
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fail-closed-6-step-mark-and-sweep-algorithm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fail-Closed 6-Step Mark-and-Sweep Algorithm
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-models-kirinenginetypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Models (kirin.engine.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Models (kirin.engine.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fileaddition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FileAddition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blobref" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlobRef
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commitresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CommitResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commitdiff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CommitDiff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gcreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GCReport
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#optional-commitcache-hook-kirinenginecommits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Optional CommitCache Hook (kirin.engine.commits)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#blobstore-design-kirinengineblobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        BlobStore Design (kirin.engine.blobs)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="BlobStore Design (kirin.engine.blobs)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upload-pass-2-toctou-verification-put_blob" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upload &amp; Pass-2 TOCTOU Verification (put_blob)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-reads-downloads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified Reads &amp; Downloads
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commitengine-design-kirinenginecommits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CommitEngine Design (kirin.engine.commits)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CommitEngine Design (kirin.engine.commits)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#dataset-lifecycle-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dataset Lifecycle Semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-step-crash-safe-commit-protocol-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-Step Crash-Safe Commit Protocol (commit)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commit-lookup-short-hash-resolution-and-history-traversal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit Lookup, Short-Hash Resolution, and History Traversal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pure-commit-diffing-diff_commits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pure Commit Diffing (diff_commits)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#garbagecollector-design-kirinenginegc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GarbageCollector Design (kirin.engine.gc)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GarbageCollector Design (kirin.engine.gc)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#operational-precondition-quiescence-scale-note" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operational Precondition (Quiescence) &amp; Scale Note
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fail-closed-6-step-mark-and-sweep-algorithm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fail-Closed 6-Step Mark-and-Sweep Algorithm
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="commit-engine-concurrency-low-level-design">Commit Engine &amp; Concurrency - Low-Level Design</h1>
+<p><strong>Created</strong>: 2026-12-11
+<strong>HLD Link</strong>: ../../high-level-design.md</p>
+<h2 id="overview">Overview</h2>
+<p>This document specifies Kirin's core engine layer (<code>kirin.engine</code>):</p>
+<ul>
+<li><strong><code>BlobStore</code></strong>: streaming chunked SHA-256 hashing, deduplicated blob upload
+  with Pass-2 TOCTOU verification, verified blob reads/downloads, and explicit
+  opt-in unverified range reading.</li>
+<li><strong><code>CommitEngine</code></strong>: dataset lifecycle (<code>list_datasets</code>, <code>create_dataset</code>,
+  <code>update_description</code>, <code>delete_dataset</code>), the 3-step crash-safe commit
+  protocol with optimistic CAS concurrency, CAS-verified <code>skip_if_no_changes</code>,
+  short-hash resolution, cycle-safe linear history traversal, and pure commit
+  diffing.</li>
+<li><strong><code>GarbageCollector</code></strong>: catalog-scoped fail-closed mark-and-sweep orphan
+  reclamation with backend-clock grace evaluation, pre-delete head
+  revalidation, and <code>dry_run=True</code> default.</li>
+</ul>
+<p>All components in <code>kirin.engine</code> depend exclusively on the pure-Python
+<code>kirin.storage</code> contracts defined in the
+<a href="../../storage-backend/LLD/">Storage Backend LLD</a> and never import <code>obstore</code>.</p>
+<h2 id="context">Context</h2>
+<p>Per the <a href="../../../high-level-design/">High-Level Design</a> and
+<a href="../../storage-backend/LLD/">Storage Backend LLD</a>:</p>
+<ul>
+<li>Commits execute in 3 crash-safe steps: upload missing blobs with Pass-2
+  re-hashing, write an immutable JCS-hashed commit manifest, and CAS-swap
+  <code>head.json</code> (HLD Layout &amp; Decision 2).</li>
+<li><code>CommitEngine</code> MUST always obtain <code>head.json</code>'s <code>ObjectVersion</code> from
+  <code>backend.get_bytes()</code> (or prior <code>put_if_absent</code>/<code>put_if_match</code>), never from
+  <code>backend.head()</code>, so <code>LocalStore</code> always enforces ABA-proof digest checking.</li>
+<li>Logical file paths must pass <code>normalize_logical_path()</code> and enforce
+  case-folded NFC uniqueness and case-folded segment-prefix separation across
+  the entire commit snapshot (HLD Decision 3).</li>
+<li>Full blob reads and downloads verify SHA-256 and byte length before exposing
+  or atomically renaming files; remote <code>open_reader()</code> is explicitly opt-in
+  unverified streaming (HLD Decision 4).</li>
+<li>Catalog GC requires write quiescence, defaults to <code>dry_run=True</code>, lists
+  <code>blobs/</code> before <code>datasets/</code>, and evaluates its grace window strictly against
+  backend <code>ObjectInfo.last_modified</code> timestamps (HLD Decision 6).</li>
+</ul>
+<h2 id="component-architecture">Component Architecture</h2>
+<pre><code class="language-text">┌───────────────────────────────────────────────────────────────────┐
+│  Callers: Public Python API (Catalog, Dataset, Commit, File)      │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+┌───────────────────────────────▼───────────────────────────────────┐
+│  kirin.engine (pure Python — zero obstore imports)                │
+│  ┌──────────────────┐  ┌──────────────────┐  ┌─────────────────┐  │
+│  │ blobs.py         │  │ commits.py       │  │ gc.py           │  │
+│  │ - BlobStore      │  │ - CommitEngine   │  │ - Garbage       │  │
+│  │ - FileAddition   │  │ - CommitCache    │  │   Collector     │  │
+│  │ - BlobRef        │  │   (optional hook)│  │ - GCReport      │  │
+│  │ - Pass-2 verify  │  │ - diff_commits() │  │ - backend clock │  │
+│  └────────┬─────────┘  └────────┬─────────┘  └────────┬────────┘  │
+└───────────┼─────────────────────┼─────────────────────┼───────────┘
+            │                     │                     │
+┌───────────▼─────────────────────▼─────────────────────▼───────────┐
+│  kirin.storage (StorageBackend, layout, manifests, canonical_json)│
+└───────────────────────────────────────────────────────────────────┘
+</code></pre>
+<h2 id="data-models-kirinenginetypes">Data Models (<code>kirin.engine.types</code>)</h2>
+<p>All engine value objects are frozen dataclasses:</p>
+<h3 id="fileaddition"><code>FileAddition</code></h3>
+<p>Input descriptor passed to <code>CommitEngine.commit()</code> for one file being added or
+updated.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>logical_path</code></td>
+<td><code>str</code></td>
+<td>Target path inside commit (validated via <code>normalize_logical_path</code>)</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td><code>Path \| bytes \| BinaryIO</code></td>
+<td>Local regular file path, raw bytes, or binary stream</td>
+</tr>
+<tr>
+<td><code>content_type</code></td>
+<td><code>str \| None</code></td>
+<td>Optional MIME type (<code>&lt;= 255</code> ASCII chars, <code>type/subtype</code>, no control/CR/LF/bidi); if <code>None</code>, guessed from normalized <code>logical_path</code> via <code>mimetypes.guess_type</code>. Any future HTTP serving layer must treat <code>content_type</code> as untrusted (<code>Content-Disposition: attachment</code>).</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>Mapping[str, Any]</code></td>
+<td>Optional per-file JSON-serializable metadata (defaults to empty mapping)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="blobref"><code>BlobRef</code></h3>
+<p>Result of storing a single blob via <code>BlobStore.put_blob()</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hash</code></td>
+<td><code>str</code></td>
+<td>64-char lowercase hex SHA-256 of raw bytes</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td><code>int</code></td>
+<td>Exact byte count (<code>&gt;= 0</code>)</td>
+</tr>
+<tr>
+<td><code>deduplicated</code></td>
+<td><code>bool</code></td>
+<td><code>True</code> if blob already existed in storage and upload was skipped</td>
+</tr>
+</tbody>
+</table>
+<h3 id="commitresult"><code>CommitResult</code></h3>
+<p>Returned by <code>CommitEngine.commit()</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest</code></td>
+<td><code>CommitManifest</code></td>
+<td>Committed (or unchanged parent, when skipped) deeply frozen verified manifest</td>
+</tr>
+<tr>
+<td><code>head</code></td>
+<td><code>HeadManifest</code></td>
+<td>Authoritative <code>HeadManifest</code> after Step 3 CAS swap (or unchanged <code>head</code> when <code>skipped=True</code>)</td>
+</tr>
+<tr>
+<td><code>skipped</code></td>
+<td><code>bool</code></td>
+<td><code>True</code> iff <code>skip_if_no_changes=True</code> matched parent snapshot and head CAS revalidation succeeded</td>
+</tr>
+<tr>
+<td><code>uploaded_blobs</code></td>
+<td><code>int</code></td>
+<td>Number of blobs newly uploaded during Step 1 (normally <code>0</code> when <code>skipped=True</code> because matching parent blobs are already present)</td>
+</tr>
+<tr>
+<td><code>deduplicated_blobs</code></td>
+<td><code>int</code></td>
+<td>Number of added files whose blob already existed in storage during Step 1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="commitdiff"><code>CommitDiff</code></h3>
+<p>Pure value object returned by <code>diff_commits(older, newer)</code>. All file mappings
+are sorted by logical path and deeply immutable (<code>MappingProxyType</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>older_hash</code></td>
+<td><code>str</code></td>
+<td>Hash of the baseline commit</td>
+</tr>
+<tr>
+<td><code>newer_hash</code></td>
+<td><code>str</code></td>
+<td>Hash of the comparison commit</td>
+</tr>
+<tr>
+<td><code>added_files</code></td>
+<td><code>Mapping[str, FileEntry]</code></td>
+<td>Sorted logical paths present only in <code>newer</code></td>
+</tr>
+<tr>
+<td><code>removed_files</code></td>
+<td><code>Mapping[str, FileEntry]</code></td>
+<td>Sorted logical paths present only in <code>older</code></td>
+</tr>
+<tr>
+<td><code>modified_files</code></td>
+<td><code>Mapping[str, tuple[FileEntry, FileEntry]]</code></td>
+<td>Sorted paths in both where <code>dumps_jcs(file_entry_to_payload(...))</code> differs: <code>(older_entry, newer_entry)</code></td>
+</tr>
+<tr>
+<td><code>unchanged_files</code></td>
+<td><code>tuple[str, ...]</code></td>
+<td>Sorted logical paths with identical canonical <code>FileEntry</code> payloads</td>
+</tr>
+<tr>
+<td><code>added_tags</code></td>
+<td><code>tuple[str, ...]</code></td>
+<td>Tags in <code>newer</code> but not <code>older</code> (order preserved)</td>
+</tr>
+<tr>
+<td><code>removed_tags</code></td>
+<td><code>tuple[str, ...]</code></td>
+<td>Tags in <code>older</code> but not <code>newer</code> (order preserved)</td>
+</tr>
+<tr>
+<td><code>metadata_added</code></td>
+<td><code>Mapping[str, Any]</code></td>
+<td>Top-level metadata keys added in <code>newer</code> (sorted keys)</td>
+</tr>
+<tr>
+<td><code>metadata_removed</code></td>
+<td><code>Mapping[str, Any]</code></td>
+<td>Top-level metadata keys removed from <code>older</code> (sorted keys)</td>
+</tr>
+<tr>
+<td><code>metadata_changed</code></td>
+<td><code>Mapping[str, tuple[Any, Any]]</code></td>
+<td>Top-level metadata keys where <code>dumps_jcs(old) != dumps_jcs(new)</code> (sorted keys)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="gcreport"><code>GCReport</code></h3>
+<p>Returned by <code>GarbageCollector.collect()</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dry_run</code></td>
+<td><code>bool</code></td>
+<td>The passed-in <code>dry_run</code> flag (<code>True</code> = no objects deleted)</td>
+</tr>
+<tr>
+<td><code>reference_time</code></td>
+<td><code>datetime</code></td>
+<td>UTC reference timestamp used to compute <code>cutoff_time</code></td>
+</tr>
+<tr>
+<td><code>clock_source</code></td>
+<td><code>Literal["backend_probe", "local_clock_fallback"]</code></td>
+<td>Provenance of <code>reference_time</code></td>
+</tr>
+<tr>
+<td><code>cutoff_time</code></td>
+<td><code>datetime</code></td>
+<td><code>reference_time - older_than</code></td>
+</tr>
+<tr>
+<td><code>scanned_datasets</code></td>
+<td><code>int</code></td>
+<td>Number of valid dataset namespaces inspected</td>
+</tr>
+<tr>
+<td><code>scanned_commits</code></td>
+<td><code>int</code></td>
+<td>Total commit manifests inspected across all datasets</td>
+</tr>
+<tr>
+<td><code>scanned_blobs</code></td>
+<td><code>int</code></td>
+<td>Total valid blob objects listed under <code>blobs/</code></td>
+</tr>
+<tr>
+<td><code>live_blobs</code></td>
+<td><code>int</code></td>
+<td>Number of blobs marked reachable or protected by grace/preserved commits</td>
+</tr>
+<tr>
+<td><code>orphan_blobs</code></td>
+<td><code>tuple[str, ...]</code></td>
+<td>Sorted SHA-256 hex hashes deleted (or eligible if <code>dry_run=True</code>)</td>
+</tr>
+<tr>
+<td><code>skipped_grace_blobs</code></td>
+<td><code>tuple[str, ...]</code></td>
+<td>Sorted unreferenced blob SHA-256 hashes preserved because <code>last_modified &gt; cutoff_time</code></td>
+</tr>
+<tr>
+<td><code>orphan_commits</code></td>
+<td><code>tuple[str, ...]</code></td>
+<td>Sorted storage keys (<code>datasets/&lt;name&gt;/commits/&lt;hash&gt;.json</code>) of unreachable commit manifests older than <code>cutoff_time</code> eligible for deletion (empty when <code>delete_orphan_commits=False</code>)</td>
+</tr>
+<tr>
+<td><code>reclaimable_bytes</code></td>
+<td><code>int</code></td>
+<td>Sum of byte sizes of <code>orphan_blobs</code> and <code>orphan_commits</code> (<code>orphan_commits</code> included only when <code>delete_orphan_commits=True</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="optional-commitcache-hook-kirinenginecommits">Optional <code>CommitCache</code> Hook (<code>kirin.engine.commits</code>)</h3>
+<p>To let the Local Cache layer plug into <code>CommitEngine</code> without circular imports:</p>
+<pre><code class="language-python">class CommitCache(Protocol):
+    def get_commit(
+        self,
+        root_uri: str,
+        dataset_name: str,
+        commit_hash: str,
+    ) -&gt; CommitManifest | None:
+        &quot;&quot;&quot;Return a previously verified deeply frozen CommitManifest, or None.
+
+        Trust boundary: CommitCache is a trusted in-process component. Disk-
+        backed implementations (Local Cache LLD) MUST verify every cached
+        commit read from disk via parse_commit_manifest(...,
+        dataset_name=dataset_name, expected_hash=commit_hash) before returning.
+        &quot;&quot;&quot;
+        ...
+
+    def put_commit(
+        self,
+        root_uri: str,
+        dataset_name: str,
+        raw_bytes: bytes,
+        manifest: CommitManifest,
+    ) -&gt; None:
+        &quot;&quot;&quot;Best-effort cache population after a verified read or write.&quot;&quot;&quot;
+        ...
+</code></pre>
+<p>Cache read/write failures in <code>CommitCache</code> are logged via <code>logger.warning</code> and
+never fail a commit or read operation (engine falls back to <code>StorageBackend</code>).</p>
+<h2 id="blobstore-design-kirinengineblobs"><code>BlobStore</code> Design (<code>kirin.engine.blobs</code>)</h2>
+<pre><code class="language-python">class BlobStore:
+    def __init__(
+        self,
+        backend: StorageBackend,
+        *,
+        chunk_size: int = DEFAULT_CHUNK_SIZE,
+    ) -&gt; None: ...
+
+    @property
+    def chunk_size(self) -&gt; int: ...
+
+    def put_blob(
+        self,
+        source: Path | bytes | BinaryIO,
+        *,
+        max_spool_bytes: int | None = None,
+    ) -&gt; BlobRef: ...
+
+    def iter_verified_chunks(
+        self,
+        expected_hash: str,
+        expected_size: int,
+        *,
+        chunk_size: int | None = None,
+    ) -&gt; AbstractContextManager[Iterator[bytes]]: ...
+
+    def read_verified_bytes(
+        self,
+        expected_hash: str,
+        expected_size: int,
+        *,
+        max_bytes: int | None = None,
+    ) -&gt; bytes: ...
+
+    def download_verified(
+        self,
+        expected_hash: str,
+        expected_size: int,
+        dest_path: Path,
+        *,
+        overwrite: bool = False,
+    ) -&gt; Path: ...
+
+    def open_unverified_reader(
+        self,
+        expected_hash: str,
+        expected_size: int,
+        *,
+        buffer_size: int = DEFAULT_BUFFER_SIZE,
+    ) -&gt; AbstractContextManager[BinaryIO]: ...
+</code></pre>
+<h3 id="upload-pass-2-toctou-verification-put_blob">Upload &amp; Pass-2 TOCTOU Verification (<code>put_blob</code>)</h3>
+<p><code>BlobStore</code> is stateless over its <code>StorageBackend</code> and safe for concurrent
+calls across threads. <code>BlobStore.__init__</code> validates <code>type(chunk_size) is int
+and 1 &lt;= chunk_size &lt;= MAX_CHUNK_SIZE</code> (<code>ValueError</code> otherwise). <code>put_blob</code>
+validates <code>max_spool_bytes is None or (type(max_spool_bytes) is int and
+max_spool_bytes &gt;= 1)</code> (<code>ValueError</code>), rejects unsupported <code>source</code> types
+(including <code>str</code> or <code>io.TextIOBase</code>) with <code>TypeError</code>, and handles three source
+kinds:</p>
+<ol>
+<li><strong><code>bytes</code> source</strong>:</li>
+<li>Compute <code>expected_hash = sha256(source).hexdigest()</code> and
+     <code>expected_size = len(source)</code>; <code>key = blob_key(expected_hash)</code>.</li>
+<li>Deduplication check via <code>backend.head(key)</code>:<ul>
+<li>If found: verify <code>info.size == expected_size</code> (else raise
+   <code>IntegrityError</code> — detects truncated/corrupt existing blob) and return
+   <code>BlobRef(expected_hash, expected_size, deduplicated=True)</code>.</li>
+<li>If <code>ObjectNotFoundError</code>: call <code>backend.put_if_absent(key, source)</code>.</li>
+<li>If <code>ObjectAlreadyExistsError</code> (concurrent upload race): call
+   <code>backend.head(key)</code>, verify <code>info.size == expected_size</code> (else raise
+   <code>IntegrityError</code>), and return <code>BlobRef(..., deduplicated=True)</code>.</li>
+</ul>
+</li>
+<li><strong><code>Path</code> source (local file)</strong>:</li>
+<li>Open <strong>one</strong> binary file descriptor without blocking on FIFOs:<ul>
+<li>POSIX: <code>raw_fd = os.open(source, os.O_RDONLY | os.O_NONBLOCK |
+   os.O_CLOEXEC)</code> (translating <code>IsADirectoryError</code> and <code>ENXIO</code>/<code>EOPNOTSUPP</code>
+   to <code>InvalidPathError</code>; preserving <code>FileNotFoundError</code> and
+   <code>PermissionError</code>), immediately wrapped in <code>with os.fdopen(raw_fd, "rb")
+   as fh:</code> so the descriptor is <strong>always closed</strong> on every branch (dedup
+   hit, Pass-2 success, <code>ObjectAlreadyExistsError</code>, or any exception).
+   Inside the <code>with</code> block, verify <code>stat.S_ISREG(os.fstat(fh.fileno()).st_mode)</code>
+   (else raise <code>InvalidPathError</code>), then clear <code>O_NONBLOCK</code> on
+   <code>fh.fileno()</code> via <code>fcntl.fcntl</code>.</li>
+<li>Windows: call <code>st = os.stat(source)</code> first (rejecting non-<code>S_ISREG</code> with
+   <code>InvalidPathError</code>), open inside <code>with open(source, "rb") as fh:</code>, and
+   re-verify <code>stat.S_ISREG(os.fstat(fh.fileno()).st_mode)</code>.</li>
+<li>(Symlinks to regular files are followed as standard user inputs;
+   symlinks inside the repository root remain blocked by
+   <code>LocalSymlinkGuard</code>.)</li>
+</ul>
+</li>
+<li><strong>Pass 1 (hash + size)</strong>: stream from <code>fh</code> in <code>self.chunk_size</code> chunks,
+     updating <code>hashlib.sha256()</code> and <code>expected_size</code>.</li>
+<li><strong>Deduplication check</strong>: call <code>backend.head(blob_key(expected_hash))</code>:<ul>
+<li>If found: verify <code>info.size == expected_size</code> (else <code>IntegrityError</code>),
+   return <code>BlobRef(..., deduplicated=True)</code>.</li>
+</ul>
+</li>
+<li><strong>Pass 2 (verified streaming upload)</strong>:<ul>
+<li>Seek <code>fh</code> back to offset <code>0</code>.</li>
+<li>Pass a verifying generator to
+   <code>backend.put_if_absent(key, verifying_iter(), chunk_size=self.chunk_size)</code>:</li>
+<li>Reads chunks, updates <code>pass2_hasher</code> and <code>pass2_bytes</code>.</li>
+<li>Immediately raises <code>IntegrityError</code> if <code>pass2_bytes &gt; expected_size</code>
+     (aborts early if the source file grew instead of streaming unbounded
+     bytes).</li>
+<li>At EOF, <strong>before returning (<code>StopIteration</code>)</strong>, verifies
+     <code>pass2_bytes == expected_size</code> and
+     <code>pass2_hasher.hexdigest() == expected_hash</code>; raises <code>IntegrityError</code>
+     on mismatch.</li>
+<li>Per the <code>StorageBackend.put_if_absent()</code> abort-on-exception contract,
+     any exception raised inside the generator aborts the upload without
+     publishing <code>key</code>.</li>
+<li>If <code>ObjectAlreadyExistsError</code> is raised (concurrent uploader won): check
+   <code>backend.head(key)</code> and verify <code>info.size == expected_size</code> (else
+   <code>IntegrityError</code>), returning <code>BlobRef(..., deduplicated=True)</code>.</li>
+</ul>
+</li>
+<li><strong><code>BinaryIO</code> source</strong>:</li>
+<li>If <code>source.seekable()</code>: record <code>start_pos = source.tell()</code>, hash from
+     <code>start_pos</code> to EOF in Pass 1, check dedup, then seek back to <code>start_pos</code>
+     for Pass 2 with the same verifying generator.</li>
+<li>If not <code>source.seekable()</code> (e.g. pipe or HTTP stream): spool inside
+     <code>with tempfile.TemporaryFile() as spool:</code> (<code>0o600</code>, unlinked immediately on
+     POSIX) while computing Pass-1 SHA-256 and <code>expected_size</code> (raising
+     <code>PayloadTooLargeError</code> if <code>max_spool_bytes is not None</code> and bytes exceed
+     <code>max_spool_bytes</code>), then run dedup check and Pass-2 upload from <code>spool</code>.</li>
+</ol>
+<p><strong>Deduplication trust tradeoff</strong>: The dedup check verifies <code>info.size ==
+expected_size</code> (O(1) <code>HEAD</code>) rather than re-downloading existing blobs on every
+commit. Same-size tampering of an already-stored blob requires direct storage
+write access (outside the trust boundary) and is caught on read by mandatory
+SHA-256 verification. Cloud deployments must run <code>verify_cas_support(backend)</code>
+(including abort-on-iterator-exception) in integration tests before production
+use.</p>
+<h3 id="verified-reads-downloads">Verified Reads &amp; Downloads</h3>
+<ul>
+<li><strong>Input validation</strong>: Every read method validates
+  <code>validate_sha256(expected_hash)</code> and <code>type(expected_size) is int and
+  expected_size &gt;= 0</code> (<code>ValueError</code> otherwise).</li>
+<li><strong><code>iter_verified_chunks</code></strong>:</li>
+<li>Opens <code>backend.get_stream(blob_key(expected_hash), chunk_size=...)</code>.</li>
+<li>Updates <code>hashlib.sha256()</code> and <code>bytes_read</code> on each yielded chunk
+    (handling arbitrary chunk sizes).</li>
+<li>Raises <code>IntegrityError</code> immediately if <code>bytes_read &gt; expected_size</code>.</li>
+<li>At EOF, verifies <code>bytes_read == expected_size</code> and
+    <code>hasher.hexdigest() == expected_hash</code>, raising <code>IntegrityError</code> on
+    mismatch.</li>
+<li><strong>Streaming trust boundary</strong>: Because chunks are yielded incrementally,
+    callers requiring verified-before-use bytes MUST stage to memory
+    (<code>read_verified_bytes</code>) or a temporary file (<code>download_verified</code>,
+    <code>LocalCache</code>) and expose bytes only after iteration completes without
+    <code>IntegrityError</code>.</li>
+<li><strong><code>read_verified_bytes</code></strong>:</li>
+<li>Validates <code>max_bytes is None or (type(max_bytes) is int and max_bytes &gt;= 1)</code>
+    (<code>ValueError</code>).</li>
+<li>Fails fast with <code>PayloadTooLargeError</code> if <code>max_bytes is not None and
+    expected_size &gt; max_bytes</code>.</li>
+<li>Buffers chunks from <code>iter_verified_chunks</code> (never returning bytes unless
+    full EOF digest + length checks succeed).</li>
+<li><strong><code>download_verified</code></strong>:</li>
+<li>Rejects <code>dest_path</code> if <code>os.path.islink(dest_path)</code> is <code>True</code> or if any
+    newly created parent directory component is a symlink (<code>InvalidPathError</code>).
+    (Existing OS ancestor symlinks such as <code>/var -&gt; /private/var</code> on macOS are
+    resolved via <code>dest_path.parent.resolve()</code> before staging; full root-scoped
+    symlink containment for multi-file checkouts is enforced by <code>LocalCache</code>
+    materialization.)</li>
+<li>If <code>not overwrite</code> and <code>os.path.lexists(dest_path)</code>: raises
+    <code>FileExistsError</code>.</li>
+<li>Creates missing parent directories, opens a sibling temp file in
+    <code>dest_path.parent</code> (<code>tempfile.NamedTemporaryFile(dir=dest_path.parent,
+    prefix=".kirin-dl-", delete=False)</code> with mode <code>0o600</code>), streams all chunks
+    from <code>iter_verified_chunks</code>, flushes, closes, and publishes <code>dest_path</code>:<ul>
+<li>When <code>overwrite=True</code>: <code>os.replace(tmp_path, dest_path)</code>.</li>
+<li>When <code>overwrite=False</code>:</li>
+<li>POSIX: <code>os.link(tmp_path, dest_path)</code> followed by
+    <code>os.unlink(tmp_path)</code> (atomic no-clobber; raises <code>FileExistsError</code> on
+    race). On filesystems lacking hardlinks (<code>EXDEV</code>/<code>EPERM</code>/<code>ENOTSUP</code>),
+    document residual race or use <code>renameat2(RENAME_NOREPLACE)</code> where
+    available.</li>
+<li>Windows: <code>os.rename(tmp_path, dest_path)</code> (fails atomically with
+    <code>FileExistsError</code> if <code>dest_path</code> already exists).</li>
+</ul>
+</li>
+<li>In <code>finally</code>, always unlinks <code>tmp_path</code> if it still exists (e.g., on
+    <code>IntegrityError</code> or I/O failure) so corrupted partial files never land at
+    <code>dest_path</code>.</li>
+<li><strong><code>open_unverified_reader</code></strong>:</li>
+<li>Wraps <code>backend.open_reader(blob_key(expected_hash),
+    buffer_size=buffer_size, size=expected_size)</code>.</li>
+<li>Explicitly unverified (partial range reads cannot verify full-blob
+    SHA-256); intended only for opt-in remote random access.</li>
+</ul>
+<h2 id="commitengine-design-kirinenginecommits"><code>CommitEngine</code> Design (<code>kirin.engine.commits</code>)</h2>
+<pre><code class="language-python">class UnsetType:
+    &quot;&quot;&quot;Sentinel type indicating an omitted optional parameter.&quot;&quot;&quot;
+
+UNSET = UnsetType()
+
+class CommitEngine:
+    &quot;&quot;&quot;Stateless over its thread-safe StorageBackend, BlobStore, and optional
+    CommitCache; safe for concurrent calls across threads.
+    &quot;&quot;&quot;
+
+    def __init__(
+        self,
+        backend: StorageBackend,
+        blob_store: BlobStore | None = None,
+        commit_cache: CommitCache | None = None,
+        *,
+        max_manifest_bytes: int = COMMIT_MAX_BYTES,
+    ) -&gt; None:
+        &quot;&quot;&quot;If blob_store is None, constructs BlobStore(backend).&quot;&quot;&quot;
+        ...
+
+    @property
+    def backend(self) -&gt; StorageBackend: ...
+
+    @property
+    def blob_store(self) -&gt; BlobStore: ...
+
+    @property
+    def max_manifest_bytes(self) -&gt; int: ...
+
+    def list_datasets(self) -&gt; list[str]: ...
+    def dataset_exists(self, dataset_name: str) -&gt; bool: ...
+    def read_head(
+        self, dataset_name: str
+    ) -&gt; tuple[HeadManifest, ObjectVersion] | None: ...
+    def create_dataset(
+        self,
+        dataset_name: str,
+        description: str = &quot;&quot;,
+        *,
+        exist_ok: bool = False,
+    ) -&gt; HeadManifest: ...
+    def update_description(
+        self, dataset_name: str, description: str
+    ) -&gt; HeadManifest: ...
+    def delete_dataset(
+        self, dataset_name: str, *, missing_ok: bool = False
+    ) -&gt; None: ...
+
+    def commit(
+        self,
+        dataset_name: str,
+        message: str,
+        *,
+        add_files: Sequence[FileAddition] = (),
+        remove_files: Sequence[str] = (),
+        metadata: Mapping[str, Any] | None = None,
+        tags: Sequence[str] = (),
+        expected_parent: str | None | UnsetType = UNSET,
+        skip_if_no_changes: bool = False,
+    ) -&gt; CommitResult: ...
+
+    def get_commit(
+        self, dataset_name: str, commit_ref: str
+    ) -&gt; CommitManifest: ...
+    def resolve_commit_ref(
+        self, dataset_name: str, commit_ref: str
+    ) -&gt; str: ...
+    def iter_history(
+        self,
+        dataset_name: str,
+        *,
+        start_ref: str | None = None,
+        limit: int | None = None,
+    ) -&gt; Iterator[CommitManifest]: ...
+</code></pre>
+<h3 id="dataset-lifecycle-semantics">Dataset Lifecycle Semantics</h3>
+<ul>
+<li><strong><code>list_datasets()</code></strong>:</li>
+<li>Calls <code>backend.list_with_delimiter(datasets_prefix())</code>.</li>
+<li>For each prefix in <code>result.common_prefixes</code>, extracts the trailing segment
+     after <code>datasets/</code>.</li>
+<li>Validates via <code>validate_dataset_name()</code>; logs
+     <code>logger.warning("Skipping invalid dataset prefix: {!r}", segment)</code> and
+     skips unrecognized directory names.</li>
+<li>Filters to datasets where <code>backend.exists(head_key(name))</code> is <code>True</code>
+     (O(N) HEAD requests on cloud stores; eliminates empty leftover dirs on
+     <code>LocalStore</code> and crashed initial commits with no <code>head.json</code>).</li>
+<li>Returns <code>sorted(valid_names)</code>.</li>
+<li><strong><code>dataset_exists(dataset_name)</code></strong>: validates <code>dataset_name</code> via
+  <code>validate_dataset_name()</code> and returns <code>backend.exists(head_key(dataset_name))</code>.</li>
+<li><strong><code>read_head(dataset_name)</code></strong>:</li>
+<li>Validates <code>dataset_name</code>.</li>
+<li>Calls <code>backend.get_bytes(head_key(dataset_name), max_bytes=HEAD_MAX_BYTES)</code>.</li>
+<li>Returns <code>None</code> on <code>ObjectNotFoundError</code>.</li>
+<li>Maps <code>PayloadTooLargeError</code> -&gt; <code>CorruptManifestError</code>.</li>
+<li>Returns <code>(parse_head_manifest(resp.data, dataset_name=dataset_name),
+    resp.info.version)</code>.</li>
+<li><strong><code>create_dataset(dataset_name, description="", *, exist_ok=False)</code></strong>:</li>
+<li>Validates <code>dataset_name</code> and <code>description</code> (<code>type(description) is str</code>,
+    strict UTF-8, no <code>{"Cc", "Cf", "Cs"}</code> except <code>\n</code> and <code>\t</code> -&gt; <code>ValueError</code>).</li>
+<li>Serializes <code>HeadManifest(format_version=1, dataset_name=dataset_name,
+    description=description, head=None, commit_count=0, updated_at=utc_now())</code>
+    via <code>serialize_head_manifest()</code> (raises <code>PayloadTooLargeError</code> if
+    <code>&gt; HEAD_MAX_BYTES</code>).</li>
+<li>Writes via <code>backend.put_if_absent(head_key(dataset_name), raw)</code>.</li>
+<li>On <code>ObjectAlreadyExistsError</code>:<ul>
+<li>If <code>not exist_ok</code>: raises <code>DatasetAlreadyExistsError(dataset_name)</code>.</li>
+<li>If <code>exist_ok</code>: reads and returns current head via <code>read_head()</code> (if
+  deleted concurrently in between, raises <code>ConcurrentCommitError</code>).</li>
+</ul>
+</li>
+<li><strong><code>update_description(dataset_name, description)</code></strong>:</li>
+<li>Validates <code>dataset_name</code> and <code>description</code> (same rules as
+    <code>create_dataset</code>).</li>
+<li>Reads <code>(head, version) = read_head(dataset_name)</code>; raises
+    <code>DatasetNotFoundError</code> if <code>None</code>.</li>
+<li>Builds updated <code>HeadManifest</code> keeping <code>head=head.head</code> and
+    <code>commit_count=head.commit_count</code>, setting <code>description</code> and
+    <code>updated_at=utc_now()</code>.</li>
+<li>Serializes via <code>serialize_head_manifest()</code> and swaps via
+    <code>backend.put_if_match(head_key(dataset_name), raw, version)</code>.</li>
+<li>Maps <code>PreconditionFailedError</code> -&gt; <code>ConcurrentCommitError</code>.</li>
+<li><strong><code>delete_dataset(dataset_name, *, missing_ok=False)</code></strong>:</li>
+<li>Validates <code>dataset_name</code>.</li>
+<li>Deletes <code>head.json</code> <strong>first</strong>: calls
+    <code>backend.delete(head_key(dataset_name), missing_ok=missing_ok)</code> (mapping
+    <code>ObjectNotFoundError</code> -&gt; <code>DatasetNotFoundError</code> when <code>not missing_ok</code>).
+    Deleting <code>head.json</code> first atomically removes the dataset from
+    <code>list_datasets()</code> and forces any in-flight <code>put_if_match()</code> to fail with
+    <code>PreconditionFailedError</code>.</li>
+<li>Lists remaining objects under <code>commits_prefix(dataset_name)</code> via
+    <code>backend.list_prefix()</code> and removes them via <code>backend.delete_many(...,
+    missing_ok=True)</code>.</li>
+<li>Does <strong>not</strong> delete shared blobs under <code>blobs/</code>; blobs are reclaimed later
+    by <code>GarbageCollector.collect()</code>.</li>
+</ul>
+<h3 id="3-step-crash-safe-commit-protocol-commit">3-Step Crash-Safe Commit Protocol (<code>commit</code>)</h3>
+<pre><code class="language-text">Validate inputs (fail fast before any I/O)
+  │
+  ▼
+Read head.json via get_bytes() -&gt; (head_manifest, head_version, raw_head_bytes) | None
+  │  └─ Check expected_parent (if set) -&gt; ConcurrentCommitError on mismatch
+  │  └─ Load verified parent CommitManifest (if head != None)
+  ▼
+Apply remove_files (must exist in parent) + sequential path-collision precheck
+  │
+  ▼
+Step 1: BlobStore.put_blob() for each FileAddition (dedup + Pass-2 verify)
+  │  └─ If skip_if_no_changes and canonical file snapshot == parent:
+  │       CAS-revalidate head.json via put_if_match(raw_head_bytes, head_version)
+  │       ├─ succeeds -&gt; return skipped CommitResult
+  │       └─ PreconditionFailedError -&gt; raise ConcurrentCommitError
+  ▼
+Step 2: Compute RFC 8785 JCS commit_hash; put_if_absent(commits/&lt;hash&gt;.json)
+  │  └─ On ObjectAlreadyExistsError: read &amp; verify existing manifest matches
+  ▼
+Step 3: CAS swap head.json
+  │  ├─ head.json existed: put_if_match(head.json, new_head, head_version)
+  │  │    └─ PreconditionFailedError -&gt; ConcurrentCommitError
+  │  └─ no head.json yet: put_if_absent(head.json, new_head)
+  │       └─ ObjectAlreadyExistsError -&gt; ConcurrentCommitError
+  ▼
+Best-effort CommitCache.put_commit() -&gt; return CommitResult
+</code></pre>
+<p>Detailed rules enforced by <code>commit()</code>:</p>
+<ol>
+<li><strong>Upfront input validation (zero I/O before passing)</strong>:</li>
+<li>Validate <code>dataset_name</code> via <code>validate_dataset_name()</code>.</li>
+<li>Validate <code>message</code>: <code>type(message) is str</code>, <code>message.strip() != ""</code>,
+     strict UTF-8, <code>len(message.encode("utf-8")) &lt;= MESSAGE_MAX_BYTES</code>, no
+     <code>{"Cc", "Cf", "Cs"}</code> except <code>\n</code> and <code>\t</code> (else <code>ValueError</code>).</li>
+<li>Require <code>bool(add_files) or bool(remove_files)</code> (else <code>EmptyCommitError</code>).</li>
+<li>Normalize every <code>FileAddition.logical_path</code> -&gt; <code>normalized_adds</code> and every
+     <code>remove_files</code> entry -&gt; <code>normalized_removes</code> via
+     <code>normalize_logical_path()</code>.</li>
+<li>Reject duplicate case-folded paths within <code>normalized_adds</code>
+     (<code>InvalidPathError</code>), duplicate exact paths within <code>normalized_removes</code>
+     (<code>InvalidPathError</code>), and exact-path overlap between <code>normalized_adds</code> and
+     <code>normalized_removes</code> (<code>ValueError</code>). (Case-only overlap such as removing
+     <code>raw/data.csv</code> and adding <code>raw/Data.csv</code> IS permitted because Rule 2
+     applies removals before checking additions.)</li>
+<li>Validate every <code>FileAddition.content_type</code> (when not <code>None</code>): <code>type(v) is
+     str</code>, ASCII <code>&lt;= 255</code> chars, valid <code>type/subtype</code> token syntax before
+     optional <code>;</code> parameters, no control/CR/LF/bidi chars (else <code>ValueError</code>).</li>
+<li>Validate <code>tags</code>: every tag must be a non-empty <code>str</code> passing strict UTF-8
+     and no <code>{"Cc", "Cf", "Cs"}</code> control/bidi characters (else <code>ValueError</code>);
+     deduplicate tags preserving first-seen order.</li>
+<li>Validate commit <code>metadata</code> (if not <code>None</code>) and every
+     <code>FileAddition.metadata</code>:<ul>
+<li>Must be a <code>Mapping</code> with <code>str</code> keys passing <code>dumps_jcs()</code> rules (finite
+   numbers, safe ints in <code>[-(2**53 - 1), 2**53 - 1]</code>, valid JSON types).</li>
+<li>Enforce exact document nesting depth before uploads (root commit
+   document = depth <code>1</code>, <code>max_depth = 32</code>):</li>
+<li>Commit-level <code>metadata</code> embeds at offset <code>1</code> (document depth <code>2</code> for
+     the <code>metadata</code> dict itself) -&gt; call <code>dumps_jcs(metadata, max_depth=31)</code>
+     (else <code>ValueError</code>).</li>
+<li>Each <code>FileAddition.metadata</code> embeds at offset <code>3</code> (<code>root</code> -&gt; <code>files</code>
+     -&gt; <code>&lt;path&gt;</code> -&gt; <code>metadata</code>, document depth <code>4</code>) -&gt; call
+     <code>dumps_jcs(addition.metadata, max_depth=29)</code> (else <code>ValueError</code>).</li>
+</ul>
+</li>
+<li>If <code>expected_parent is not UNSET</code> and <code>expected_parent is not None</code>:
+     validate via <code>validate_sha256(expected_parent)</code>.</li>
+<li><strong>Parent state &amp; sequential path-collision precheck</strong>:</li>
+<li>Read raw <code>head.json</code> directly via <code>backend.get_bytes(head_key(dataset_name),
+     max_bytes=HEAD_MAX_BYTES)</code> (keeping <code>raw_head_bytes = resp.data</code> alongside
+     <code>head = parse_head_manifest(...)</code> and <code>head_version = resp.info.version</code>;
+     <code>ObjectNotFoundError</code> -&gt; <code>head_exists = False</code>; <code>PayloadTooLargeError</code> -&gt;
+     <code>CorruptManifestError</code>).</li>
+<li>Determine <code>parent_hash</code>, <code>prior_count</code>, <code>prior_desc</code>:<ul>
+<li>If <code>not head_exists</code>: <code>parent_hash = None</code>, <code>prior_count = 0</code>,
+   <code>prior_desc = ""</code>.</li>
+<li>Else: <code>parent_hash = head.head</code>, <code>prior_count = head.commit_count</code>,
+   <code>prior_desc = head.description</code>.</li>
+</ul>
+</li>
+<li>If <code>expected_parent is not UNSET and parent_hash != expected_parent</code>:
+     raise <code>ConcurrentCommitError(dataset_name, expected_parent=expected_parent)</code>.</li>
+<li>If <code>parent_hash is not None</code>: load verified parent via
+     <code>get_commit(dataset_name, parent_hash)</code> (translating <code>CommitNotFoundError</code>
+     on a live <code>head.head</code> to <code>CorruptManifestError</code>); initialize
+     <code>next_files = dict(parent.files)</code>. Else <code>next_files = {}</code>.</li>
+<li>For each <code>rm_path</code> in <code>normalized_removes</code>: if <code>rm_path not in
+     next_files</code>, raise <code>CommitFileNotFoundError(dataset_name, rm_path)</code>;
+     otherwise delete <code>next_files[rm_path]</code>.</li>
+<li><strong>Sequential pre-upload cross-file collision check</strong>: maintain
+     <code>candidate_keys = set(next_files.keys())</code> and apply each <code>norm_path</code> from
+     <code>normalized_adds</code> <strong>sequentially</strong>:<ul>
+<li>If <code>norm_path</code> is already in <code>candidate_keys</code>: exact-case replacement
+   (valid).</li>
+<li>Else: verify <code>norm_path.casefold()</code> matches no existing key in
+   <code>candidate_keys</code> and that <code>norm_path</code>'s case-folded segments are neither
+   a strict prefix nor a strict extension of any key in <code>candidate_keys</code>
+   (catches both existing-vs-added AND added-vs-added collisions such as
+   <code>add_files=[Data, data/x.csv]</code> before uploading a single byte; raises
+   <code>InvalidPathError</code>). Add <code>norm_path</code> to <code>candidate_keys</code>.</li>
+</ul>
+</li>
+<li><strong>Step 1 — Upload blobs &amp; CAS-verified <code>skip_if_no_changes</code> short-circuit</strong>:</li>
+<li>For each <code>(norm_path, addition)</code>:<ul>
+<li>Call <code>blob_ref = self.blob_store.put_blob(addition.source)</code>.</li>
+<li>Determine <code>content_type</code>: use <code>addition.content_type</code> if provided, else
+   <code>mimetypes.guess_type(norm_path, strict=False)[0]</code> (validated against
+   the <code>content_type</code> rule if non-<code>None</code>).</li>
+<li>Store <code>FileEntry(hash=blob_ref.hash, size=blob_ref.size,
+   content_type=content_type, metadata=freeze_json_value(dict(addition.metadata)))</code>
+   at <code>next_files[norm_path]</code>.</li>
+</ul>
+</li>
+<li><strong>No-op check (<code>skip_if_no_changes=True</code>)</strong>:<ul>
+<li>When <code>skip_if_no_changes=True</code> and <code>parent_hash is not None</code>: compare
+   canonical JCS bytes of the file snapshots (eliminates Python <code>1 == True</code>
+   type confusion and matches <code>compute_commit_hash</code> provably):
+   <code>dumps_jcs({p: file_entry_to_payload(e) for p, e in next_files.items()})
+   == dumps_jcs({p: file_entry_to_payload(e) for p, e in parent.files.items()})</code>.</li>
+<li>If equal, prove <code>head.json</code> has not advanced concurrently via an atomic
+   CAS revalidation:
+   <code>backend.put_if_match(head_key(dataset_name), raw_head_bytes, head_version)</code>.</li>
+<li>On success: return <code>CommitResult(manifest=parent, head=head,
+     skipped=True, uploaded_blobs=..., deduplicated_blobs=...)</code> without
+     writing a commit manifest.</li>
+<li>On <code>PreconditionFailedError</code>: raise <code>ConcurrentCommitError(dataset_name,
+     expected_parent=parent_hash)</code> (caller reloads the new head and
+     re-evaluates).</li>
+<li>Documented semantics: <code>skip_if_no_changes</code> compares the canonical file
+   snapshot only, not <code>message</code>, <code>tags</code>, or commit-level <code>metadata</code>.</li>
+</ul>
+</li>
+<li><strong>Step 2 — Write immutable commit manifest</strong>:</li>
+<li>Capture <code>now_utc = utc_now()</code>.</li>
+<li>Construct provisional <code>CommitManifest</code> (or payload without <code>"hash"</code> via
+     <code>commit_manifest_to_payload(..., include_hash=False)</code>), compute
+     <code>commit_hash = compute_commit_hash(payload_without_hash)</code>, construct final
+     deeply frozen <code>CommitManifest(format_version=1, dataset_name=dataset_name,
+     hash=commit_hash, parent_hash=parent_hash, message=message,
+     timestamp=now_utc, tags=tuple(deduped_tags),
+     metadata=freeze_json_value(dict(metadata or {})),
+     files=MappingProxyType(next_files))</code>.</li>
+<li>Encode via <code>serialize_commit_manifest(manifest,
+     max_bytes=self.max_manifest_bytes)</code> (enforcing <code>max_depth &lt;= 32</code> and
+     <code>max_bytes</code>).</li>
+<li>Call <code>backend.put_if_absent(commit_key(dataset_name, commit_hash),
+     manifest_bytes)</code>.</li>
+<li>If <code>ObjectAlreadyExistsError</code>: read <code>commit_key(dataset_name, commit_hash)</code>
+     via <code>get_bytes(max_bytes=self.max_manifest_bytes)</code> and verify via
+     <code>parse_commit_manifest(..., dataset_name=dataset_name,
+     expected_hash=commit_hash)</code> (idempotent retry — any tamper raises
+     <code>IntegrityError</code>).</li>
+<li><strong>Step 3 — Atomic CAS update of <code>head.json</code></strong>:</li>
+<li>Construct <code>new_head = HeadManifest(format_version=1,
+     dataset_name=dataset_name, description=prior_desc, head=commit_hash,
+     commit_count=prior_count + 1, updated_at=now_utc)</code>.</li>
+<li>Encode via <code>serialize_head_manifest(new_head)</code>.</li>
+<li>If <code>head_exists</code>: call <code>backend.put_if_match(head_key(dataset_name),
+     head_bytes, head_version)</code>, translating <code>PreconditionFailedError</code> -&gt;
+     <code>ConcurrentCommitError</code>.</li>
+<li>Else: call <code>backend.put_if_absent(head_key(dataset_name), head_bytes)</code>,
+     translating <code>ObjectAlreadyExistsError</code> -&gt; <code>ConcurrentCommitError</code>.</li>
+<li>Populate <code>commit_cache.put_commit(...)</code> best-effort and return
+     <code>CommitResult(manifest=manifest, head=new_head, skipped=False,
+     uploaded_blobs=..., deduplicated_blobs=...)</code>.</li>
+<li><strong>Crash-safety table</strong>:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Failure Point</th>
+<th>Repository State</th>
+<th>Recovery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fail during Step 1 (network / <code>IntegrityError</code>)</td>
+<td>No commit manifest, <code>head.json</code> untouched; any uploaded blobs remain harmlessly unreferenced</td>
+<td>Retry commit; <code>GarbageCollector</code> reclaims unused blobs</td>
+</tr>
+<tr>
+<td>Fail after Step 2, before Step 3</td>
+<td>Unreachable commit manifest exists; <code>head.json</code> still points to prior valid commit</td>
+<td>Retry commit; <code>GarbageCollector</code> reclaims orphan manifest</td>
+</tr>
+<tr>
+<td>Conflict at Step 3 or <code>skip_if_no_changes</code> CAS check (<code>ConcurrentCommitError</code>)</td>
+<td>Winner's commit is live; loser's manifest (if written) is unreferenced</td>
+<td>Caller reloads latest state and decides whether to re-apply</td>
+</tr>
+</tbody>
+</table>
+<h3 id="commit-lookup-short-hash-resolution-and-history-traversal">Commit Lookup, Short-Hash Resolution, and History Traversal</h3>
+<p>Internal verified fetch helper <code>load_verified_commit(dataset_name, commit_hash)</code>:</p>
+<ol>
+<li>If <code>self.commit_cache</code> is set, call
+   <code>self.commit_cache.get_commit(backend.root_uri, dataset_name, commit_hash)</code>;
+   return on hit.</li>
+<li>Call <code>backend.get_bytes(commit_key(dataset_name, commit_hash),
+   max_bytes=self.max_manifest_bytes)</code> (mapping <code>PayloadTooLargeError</code> -&gt;
+   <code>CorruptManifestError</code>; propagating <code>ObjectNotFoundError</code> to caller for
+   context-specific translation).</li>
+<li>Validate via <code>parse_commit_manifest(resp.data, dataset_name=dataset_name,
+   expected_hash=commit_hash)</code>.</li>
+<li>Call <code>self.commit_cache.put_commit(...)</code> best-effort and return manifest.</li>
+</ol>
+<p>Public lookup &amp; traversal methods:</p>
+<ul>
+<li><strong><code>resolve_commit_ref(dataset_name, commit_ref) -&gt; str</code></strong>:</li>
+<li>Validates <code>dataset_name</code>.</li>
+<li>Validates <code>commit_ref</code> via <code>re.fullmatch(r"[0-9a-f]{4,64}", commit_ref)</code>;
+    invalid syntax raises <code>ValueError</code>.</li>
+<li><strong>Full 64-char hash</strong>: returns <code>commit_ref</code> directly (O(1)).</li>
+<li><strong>Short prefix (4–63 chars)</strong>: walks <strong>reachable</strong> history from <code>head.json</code>
+    via <code>iter_history(dataset_name)</code> (O(N) commits on cold cache; fast on warm
+    <code>CommitCache</code>; future SQLite index tracked in GitHub issue #70) and
+    collects all reachable commit hashes starting with <code>commit_ref</code>:<ul>
+<li><code>0</code> matches -&gt; <code>CommitNotFoundError(dataset_name, commit_ref)</code>.</li>
+<li><code>1</code> match -&gt; returns that full 64-char hash.</li>
+<li><code>&gt;= 2</code> matches -&gt; <code>AmbiguousCommitError(commit_ref, tuple(matches))</code>.</li>
+</ul>
+</li>
+<li><strong><code>get_commit(dataset_name, commit_ref) -&gt; CommitManifest</code></strong>:</li>
+<li>Resolves <code>full_hash = resolve_commit_ref(dataset_name, commit_ref)</code>.</li>
+<li>Calls <code>load_verified_commit(dataset_name, full_hash)</code>, translating
+    <code>ObjectNotFoundError</code> -&gt; <code>CommitNotFoundError(dataset_name, full_hash)</code>.</li>
+<li><strong><code>iter_history(dataset_name, *, start_ref=None, limit=None)</code></strong>:</li>
+<li>Validates <code>dataset_name</code>, validates <code>limit is None or (type(limit) is int
+    and limit &gt;= 0)</code> (else <code>ValueError</code>), and resolves the starting hash
+    <strong>eagerly at call time</strong> (before returning the generator so <code>limit=0</code> on a
+    nonexistent dataset still raises <code>DatasetNotFoundError</code>):<ul>
+<li>If <code>start_ref is None</code>: reads <code>head.json</code>; if <code>None</code> (dataset does not
+  exist), raises <code>DatasetNotFoundError(dataset_name)</code>; if <code>head.head is
+  None</code> (empty dataset) or <code>limit == 0</code>, returns empty iterator; else
+  starts at <code>head.head</code> (<code>started_from_head = True</code>).</li>
+<li>If <code>start_ref is not None</code>: resolves via <code>resolve_commit_ref()</code>; if
+  <code>limit == 0</code>, returns empty iterator (<code>started_from_head = False</code>).</li>
+</ul>
+</li>
+<li>Walks <code>parent_hash</code> links tracking <code>visited: set[str]</code> and <code>step = 0</code>:<ul>
+<li>If <code>current_hash in visited</code>: raises <code>CorruptManifestError</code> (cycle).</li>
+<li>Adds <code>current_hash</code> to <code>visited</code>.</li>
+<li>Calls <code>load_verified_commit(dataset_name, current_hash)</code>:</li>
+<li>On <code>ObjectNotFoundError</code>: if <code>step == 0 and not started_from_head</code>,
+    raises <code>CommitNotFoundError</code>; otherwise (missing <code>head.head</code> or broken
+    <code>parent_hash</code> link) raises <code>CorruptManifestError</code>.</li>
+<li>Yields commit, increments <code>step</code>, advances <code>current_hash =
+  commit.parent_hash</code>; stops when <code>current_hash is None</code> or <code>step == limit</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="pure-commit-diffing-diff_commits">Pure Commit Diffing (<code>diff_commits</code>)</h3>
+<p><code>diff_commits(older: CommitManifest, newer: CommitManifest) -&gt; CommitDiff</code>
+performs zero I/O and compares:</p>
+<ul>
+<li><strong>Files</strong> (sorted logical paths):</li>
+<li><code>added_files</code>: paths in <code>newer.files</code> only.</li>
+<li><code>removed_files</code>: paths in <code>older.files</code> only.</li>
+<li><code>modified_files</code>: paths in both where
+    <code>dumps_jcs(file_entry_to_payload(older.files[p])) !=
+    dumps_jcs(file_entry_to_payload(newer.files[p]))</code> (type-strict against
+    Python <code>1 == True</code> / <code>0 == False</code>).</li>
+<li><code>unchanged_files</code>: remaining shared paths, sorted.</li>
+<li><strong>Tags</strong>: order-preserving added (<code>t in newer and t not in older</code>) and
+  removed (<code>t in older and t not in newer</code>).</li>
+<li><strong>Metadata</strong> (sorted top-level keys): <code>metadata_added</code>, <code>metadata_removed</code>,
+  and <code>metadata_changed</code> where <code>dumps_jcs(older.metadata[k]) !=
+  dumps_jcs(newer.metadata[k])</code>.</li>
+</ul>
+<h2 id="garbagecollector-design-kirinenginegc"><code>GarbageCollector</code> Design (<code>kirin.engine.gc</code>)</h2>
+<pre><code class="language-python">class GarbageCollector:
+    def __init__(
+        self,
+        backend: StorageBackend,
+        commit_engine: CommitEngine | None = None,
+        *,
+        max_manifest_bytes: int = COMMIT_MAX_BYTES,
+    ) -&gt; None:
+        &quot;&quot;&quot;If commit_engine is None, constructs
+        CommitEngine(backend, max_manifest_bytes=max_manifest_bytes) (without a
+        CommitCache). When commit_engine is provided, uses
+        commit_engine.max_manifest_bytes uniformly for all manifest reads.
+        &quot;&quot;&quot;
+        ...
+
+    def collect(
+        self,
+        *,
+        older_than: timedelta = timedelta(hours=24),
+        dry_run: bool = True,
+        delete_orphan_commits: bool = True,
+    ) -&gt; GCReport: ...
+</code></pre>
+<h3 id="operational-precondition-quiescence-scale-note">Operational Precondition (Quiescence) &amp; Scale Note</h3>
+<p>Per HLD Decision 6, <code>GarbageCollector.collect()</code> requires <strong>catalog write
+quiescence</strong> (no concurrent commits running against the catalog during the
+sweep). A <code>last_modified</code> grace window alone cannot protect against concurrent
+deduplicating writers reusing an old unreferenced blob. As defense in depth,
+Step 6 revalidates every scanned dataset's <code>head.json</code> <code>ObjectVersion</code> and
+dataset prefix list immediately before deletion and aborts with
+<code>ConcurrentCommitError</code> if any mutation occurred during marking.</p>
+<p><strong>Scale bound (v1)</strong>: Marking retains live blob hashes and scanned blob
+<code>ObjectInfo</code> entries in memory (comfortable up to ~1M blobs). Catalogs with
+tens of millions of blobs can later swap to a two-pass streaming or
+SQLite-spilled sweep without changing the on-disk format or public API.</p>
+<h3 id="fail-closed-6-step-mark-and-sweep-algorithm">Fail-Closed 6-Step Mark-and-Sweep Algorithm</h3>
+<p><strong>Global fail-closed rule</strong>: <strong>Any</strong> exception raised during Steps 2–6
+(pre-delete) — including mid-iteration <code>StorageError</code> from
+<code>list_prefix</code>/<code>list_with_delimiter</code>, <code>CorruptManifestError</code>,
+<code>UnsupportedFormatError</code>, <code>IntegrityError</code>, <code>CommitNotFoundError</code>, or any
+unexpected error, except the explicitly scoped past-cutoff corrupt-orphan
+handling in Step 4 — immediately aborts <code>collect()</code> before deleting a single
+object.</p>
+<ol>
+<li><strong>Validate inputs</strong>: require <code>isinstance(older_than, timedelta)</code>
+   (<code>TypeError</code>), <code>older_than &gt;= timedelta(0)</code> (<code>ValueError</code>; emit
+   <code>logger.warning</code> if <code>older_than == timedelta(0)</code> since grace-window
+   protection is disabled), <code>type(dry_run) is bool</code> (<code>TypeError</code>), and
+   <code>type(delete_orphan_commits) is bool</code> (<code>TypeError</code>).</li>
+<li><strong>List ALL blobs FIRST (before scanning datasets)</strong>:</li>
+<li>Stream <code>backend.list_prefix(blobs_prefix())</code>.</li>
+<li>For each <code>ObjectInfo</code>, match <code>info.path</code> against
+     <code>re.fullmatch(r"blobs/([0-9a-f]{2})/([0-9a-f]{62})", info.path)</code>:<ul>
+<li>Valid blob path -&gt; record <code>all_blobs[part1 + part2] = info</code>.</li>
+<li>Unrecognized path under <code>blobs/</code> -&gt; log
+   <code>logger.warning("Ignoring unrecognized blob key: {!r}", info.path)</code> and
+   never delete it.</li>
+</ul>
+</li>
+<li><strong>Establish backend-derived <code>reference_time</code> and <code>cutoff_time</code></strong>:</li>
+<li>Attempt ephemeral probe under <code>.kirin-probe/&lt;uuid4_hex&gt;</code>:<ul>
+<li>Write <code>backend.put_if_absent(probe_key(token), b"kirin-gc-clock")</code>,
+   read <code>probe_info = backend.head(probe_key(token))</code>, always delete in
+   <code>finally</code>.</li>
+<li>Set <code>reference_time = probe_info.last_modified</code>, <code>clock_source =
+   "backend_probe"</code>.</li>
+</ul>
+</li>
+<li>If <code>dry_run=True</code> and the probe fails with <code>StorageAuthError</code> or
+     <code>StorageNotSupportedError</code> (read-only dry-run caller), fall back to
+     <code>reference_time = utc_now()</code>, <code>clock_source = "local_clock_fallback"</code>
+     (documented approximation). On <code>dry_run=False</code>, probe failure aborts
+     <code>collect()</code>.</li>
+<li>Compute <code>cutoff_time = reference_time - older_than</code>. Never clamp
+     <code>reference_time</code> upward to observed object <code>last_modified</code> values (one
+     future-dated object would collapse the grace window). If any listed object
+     has <code>info.last_modified &gt; reference_time + timedelta(minutes=5)</code>, log a
+     clock-skew <code>logger.warning</code> (using <code>{!r}</code>) and keep <code>cutoff_time</code>
+     anchored to <code>reference_time</code> (future-dated objects remain protected because
+     <code>info.last_modified &gt; cutoff_time</code>).</li>
+<li><strong>Mark reachable commits, grace manifests, and preserved orphans</strong>:</li>
+<li>Snapshot candidate dataset prefixes via
+     <code>datasets_listing = backend.list_with_delimiter(datasets_prefix())</code>.</li>
+<li>Record <code>observed_heads: dict[str, ObjectVersion | None] = {}</code> for
+     pre-delete revalidation in Step 6.</li>
+<li>For each prefix <code>datasets/&lt;name&gt;</code>:<ul>
+<li>Validate <code>name</code>; skip invalid names with
+   <code>logger.warning("Skipping invalid dataset dir: {!r}", prefix)</code> (never
+   delete unrecognized paths).</li>
+<li>Read <code>head_state = commit_engine.read_head(name)</code> (aborts on any error).</li>
+<li>Record <code>observed_heads[name] = head_state[1] if head_state else None</code>.</li>
+<li>If <code>head_state is not None</code> and <code>head_state[0].head is not None</code>: walk
+   full <code>commit_engine.iter_history(name)</code> (with cycle detection), adding
+   every commit hash to <code>live_commits[name]</code> and every <code>entry.hash</code> in
+   <code>commit.files.values()</code> to <code>live_blobs</code>.</li>
+<li>Scan all objects under <code>commits_prefix(name)</code> via
+   <code>backend.list_prefix()</code> (even when <code>head.json</code> is absent, catching a
+   first commit interrupted before Step 3):</li>
+<li>Match <code>info.path</code> against exact
+     <code>datasets/&lt;name&gt;/commits/&lt;64-hex&gt;.json</code>; ignore unrecognized keys with
+     <code>logger.warning("Ignoring unrecognized commit key: {!r}", info.path)</code>.</li>
+<li>If <code>commit_hash in live_commits[name]</code>: already live.</li>
+<li>Else if <code>info.last_modified &gt; cutoff_time</code> (strictly backend
+     <code>ObjectInfo.last_modified</code>, never <code>commit.timestamp</code>):<ul>
+<li>Read &amp; verify via <code>backend.get_bytes(info.path,
+   max_bytes=self.commit_engine.max_manifest_bytes)</code> +
+   <code>parse_commit_manifest(...)</code> and add all <code>entry.hash</code> values to
+   <code>live_blobs</code>. <strong>Any</strong> error (including <code>CorruptManifestError</code>,
+   <code>UnsupportedFormatError</code>, <code>IntegrityError</code>, <code>StorageError</code>) aborts
+   <code>collect()</code> immediately.</li>
+</ul>
+</li>
+<li>Else (<code>info.last_modified &lt;= cutoff_time</code> and unreachable):<ul>
+<li>Parse via <code>backend.get_bytes(info.path,
+   max_bytes=self.commit_engine.max_manifest_bytes)</code> +
+   <code>parse_commit_manifest(...)</code>:</li>
+<li>On <code>UnsupportedFormatError</code>: <strong>abort <code>collect()</code> immediately</strong>
+     (never delete manifests or blobs belonging to a newer format
+     version!).</li>
+<li>On valid manifest: if <code>not delete_orphan_commits</code>, add all its
+     <code>entry.hash</code> values to <code>live_blobs</code> (prevents dangling references
+     from preserved orphan commits); if <code>delete_orphan_commits</code>, append
+     <code>info</code> to <code>orphan_commit_candidates</code>.</li>
+<li>On <code>CorruptManifestError</code> or <code>IntegrityError</code> for an unreachable
+     manifest past the grace window: if <code>delete_orphan_commits</code>, append
+     <code>info</code> to <code>orphan_commit_candidates</code> (corrupt abandoned commit
+     past cutoff can be cleaned up); if <code>not delete_orphan_commits</code>,
+     log warning and leave intact.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>Compute deletion sets</strong>:</li>
+<li><code>orphan_blob_infos</code>: all <code>info</code> in <code>all_blobs</code> where <code>h not in live_blobs</code>
+     and <code>info.last_modified &lt;= cutoff_time</code> (reporting sorted hashes <code>h</code> as
+     <code>GCReport.orphan_blobs</code>).</li>
+<li><code>skipped_grace_blobs</code>: sorted hashes <code>h</code> where <code>h not in live_blobs</code> and
+     <code>info.last_modified &gt; cutoff_time</code>.</li>
+<li><code>commits_to_delete</code>: <code>orphan_commit_candidates</code> when
+     <code>delete_orphan_commits=True</code>, else <code>[]</code>.</li>
+<li><strong>Pre-delete quiescence recheck &amp; delete (only if <code>dry_run=False</code>)</strong>:</li>
+<li>When <code>not dry_run</code> and (<code>commits_to_delete</code> or <code>orphan_blob_infos</code>):<ul>
+<li>Re-list <code>datasets_prefix()</code> and re-read <code>head.json</code> for every valid
+   dataset prefix: if the set of valid datasets changed or any dataset's
+   <code>ObjectVersion</code> differs from <code>observed_heads</code>, abort immediately with
+   <code>ConcurrentCommitError</code> without deleting a single object.</li>
+<li>Delete <code>commits_to_delete</code> first via <code>backend.delete_many([c.path for c
+   in commits_to_delete], missing_ok=True)</code>.</li>
+<li>Delete <code>orphan_blob_infos</code> via <code>backend.delete_many([b.path for b in
+   orphan_blob_infos], missing_ok=True)</code>.</li>
+</ul>
+</li>
+<li>Return immutable <code>GCReport</code> (<code>reclaimable_bytes</code> = sum of <code>size</code> over
+     <code>orphan_blob_infos</code> and <code>commits_to_delete</code>).</li>
+</ol>
+<h2 id="error-handling">Error Handling</h2>
+<p>Domain exceptions added to <code>kirin.exceptions</code> (extending the storage-layer
+table in the <a href="../../storage-backend/LLD/">Storage Backend LLD</a>; every class
+inherits from <code>KirinError</code>, which overrides <code>__str__</code> to return the plain
+message string without <code>KeyError</code> quote wrapping):</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Kirin Exception</th>
+<th>Parent Class(es)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>head.json</code> CAS mismatch (<code>PreconditionFailedError</code>), initial <code>head.json</code> race (<code>ObjectAlreadyExistsError</code>), <code>expected_parent</code> mismatch, <code>skip_if_no_changes</code> CAS conflict, or GC pre-delete mutation detection</td>
+<td><code>ConcurrentCommitError</code></td>
+<td><code>KirinError</code></td>
+</tr>
+<tr>
+<td>Commit hash or short prefix matches zero commits</td>
+<td><code>CommitNotFoundError</code></td>
+<td><code>KirinError</code>, <code>KeyError</code></td>
+</tr>
+<tr>
+<td>Short commit prefix (4–63 hex chars) matches <code>&gt;= 2</code> reachable commits</td>
+<td><code>AmbiguousCommitError</code></td>
+<td><code>KirinError</code>, <code>ValueError</code></td>
+</tr>
+<tr>
+<td>Dataset <code>head.json</code> does not exist on read/update/delete/history</td>
+<td><code>DatasetNotFoundError</code></td>
+<td><code>KirinError</code>, <code>KeyError</code></td>
+</tr>
+<tr>
+<td><code>create_dataset(..., exist_ok=False)</code> when dataset already exists</td>
+<td><code>DatasetAlreadyExistsError</code></td>
+<td><code>KirinError</code>, <code>FileExistsError</code></td>
+</tr>
+<tr>
+<td><code>commit()</code> called with neither <code>add_files</code> nor <code>remove_files</code></td>
+<td><code>EmptyCommitError</code></td>
+<td><code>KirinError</code>, <code>ValueError</code></td>
+</tr>
+<tr>
+<td><code>remove_files</code> references a logical path absent from parent commit</td>
+<td><code>CommitFileNotFoundError</code></td>
+<td><code>KirinError</code>, <code>FileNotFoundError</code></td>
+</tr>
+<tr>
+<td><code>commit()</code> or <code>update_description()</code> attempted while <code>Dataset.is_detached</code> is <code>True</code> (defined in <code>kirin.exceptions</code>; <code>CommitEngine</code> itself is detached-agnostic and <code>Dataset</code> raises this error in the Python API LLD)</td>
+<td><code>DetachedHeadError</code></td>
+<td><code>KirinError</code></td>
+</tr>
+</tbody>
+</table>
+<p>Key exception attributes:</p>
+<ul>
+<li><code>ConcurrentCommitError</code>: <code>dataset_name: str</code>, <code>expected_parent: str | None</code>.</li>
+<li><code>CommitNotFoundError</code>: <code>dataset_name: str</code>, <code>commit_ref: str</code>.</li>
+<li><code>AmbiguousCommitError</code>: <code>prefix: str</code>, <code>matches: tuple[str, ...]</code>.</li>
+<li><code>CommitFileNotFoundError</code>: <code>dataset_name: str</code>, <code>logical_path: str</code>.</li>
+<li><code>DetachedHeadError</code>: <code>dataset_name: str</code>, <code>current_commit: str</code>.</li>
+</ul>
+<h2 id="edge-cases">Edge Cases</h2>
+<ul>
+<li><strong>Concurrent identical blob uploads</strong>: Two writers upload the same content
+  concurrently. One wins <code>put_if_absent()</code>; the second catches
+  <code>ObjectAlreadyExistsError</code>, verifies <code>head().size == expected_size</code>, and
+  treats it as deduplicated success.</li>
+<li><strong>Source file mutated or truncated between Pass 1 and Pass 2</strong>: Verifying
+  generator raises <code>IntegrityError</code> before <code>StopIteration</code>; <code>put_if_absent()</code>
+  aborts without creating the blob, leaving the repository clean.</li>
+<li><strong>FIFO, directory, or socket passed to <code>put_blob(Path)</code></strong>: Non-blocking
+  <code>os.open(..., O_NONBLOCK)</code> + <code>fstat</code> rejects non-regular files immediately
+  with <code>InvalidPathError</code> without hanging.</li>
+<li><strong>Non-seekable stream upload</strong>: Spooled to a private <code>0o600</code> temp file while
+  hashing in Pass 1 (bounded by optional <code>max_spool_bytes</code>), uploaded with
+  Pass-2 verification from the open temp fd, and closed/unlinked in <code>finally</code>.</li>
+<li><strong>Empty dataset (<code>head=None, commit_count=0</code>)</strong>: Created via
+  <code>create_dataset()</code>, appears in <code>list_datasets()</code>, yields empty
+  <code>iter_history()</code>, and accepts its first commit via <code>put_if_match()</code> (since
+  <code>head.json</code> already exists with <code>head=None</code>).</li>
+<li><strong>Case-only rename in one commit</strong>: Removing <code>raw/data.csv</code> and adding
+  <code>raw/Data.csv</code> in the same <code>commit()</code> call succeeds cleanly (removals apply
+  before the collision precheck); adding <code>raw/Data.csv</code> without removing
+  <code>raw/data.csv</code> raises <code>InvalidPathError</code>.</li>
+<li><strong>Removing all files in a dataset</strong>: Allowed (<code>next_files = {}</code>); creates a
+  valid commit with <code>files: {}</code> while keeping history intact.</li>
+<li><strong>Broken parent link or cycle in history</strong>: <code>iter_history()</code> raises
+  <code>CorruptManifestError</code>; <code>GarbageCollector.collect()</code> aborts without deleting
+  any objects (fail closed).</li>
+<li><strong>Short commit prefix collision with an orphan manifest</strong>: Because
+  <code>resolve_commit_ref()</code> walks only reachable commits from <code>head.json</code>,
+  uncommitted orphan files under <code>commits/</code> never cause false matches or
+  ambiguity.</li>
+<li><strong>Ephemeral <code>.kirin-probe/&lt;uuid&gt;</code> on hard crash (<code>SIGKILL</code>)</strong>: Probe objects
+  are 14–18 bytes, excluded from listings, and always deleted in <code>finally</code>; a
+  hard crash between create and delete strands one tiny probe object harmlessly
+  (accepted residual tradeoff; bucket lifecycle rules can expire <code>.kirin-probe/</code>
+  after 1 day).</li>
+<li><strong>Read-only dry-run GC</strong>: Falls back cleanly from backend clock probe to
+  <code>local_clock_fallback</code> (<code>utc_now()</code>) when <code>dry_run=True</code> and probe creation
+  raises <code>StorageAuthError</code> / <code>StorageNotSupportedError</code>.</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong><code>kirin.storage</code></strong>: <code>StorageBackend</code>, <code>ObjectInfo</code>, <code>ObjectVersion</code>,
+  <code>GetResponse</code>, <code>layout.*</code>, <code>manifests.*</code>, <code>canonical_json.*</code>,
+  <code>kirin.exceptions.*</code>.</li>
+<li><strong><code>loguru</code></strong>: Structured logging of commit/GC summaries and escaped (<code>{!r}</code>)
+  warnings (never logs credentials or raw file contents).</li>
+<li><strong>Python standard library</strong>: <code>contextlib</code>, <code>dataclasses</code>, <code>datetime</code>,
+  <code>fcntl</code> (POSIX non-blocking clear), <code>hashlib</code>, <code>mimetypes</code>, <code>os</code>, <code>pathlib</code>,
+  <code>re</code>, <code>stat</code>, <code>tempfile</code>, <code>types</code>, <code>typing</code>, <code>uuid</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+<li><a href="../../storage-backend/LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../blob-store-EARS/">Blob Store EARS</a></li>
+<li><a href="../commit-protocol-EARS/">Commit Protocol EARS</a></li>
+<li><a href="../garbage-collection-EARS/">Garbage Collection EARS</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

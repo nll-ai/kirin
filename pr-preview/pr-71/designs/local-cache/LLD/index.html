@@ -1,0 +1,2202 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+        <link rel="prev" href="../../commit-engine/LLD/">
+      
+      
+        <link rel="next" href="../../python-api/LLD/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Local Cache - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#local-cache-file-materialization-low-level-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Local Cache
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#on-disk-cache-layout-default-policy-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On-Disk Cache Layout, Default Policy &amp; Security
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="On-Disk Cache Layout, Default Policy &amp; Security">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#default-cache-policy-default_cache_enabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Cache Policy (default_cache_enabled)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default-cache-directory-resolution-resolve_default_cache_dir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Cache Directory Resolution (resolve_default_cache_dir)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cache-directory-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache Directory Structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cache-root-security-permission-enforcement-verify_cache_root" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache Root Security &amp; Permission Enforcement (verify_cache_root)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-models-kirincachetypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Models (kirin.cache.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Models (kirin.cache.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cacheconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CacheConfig
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cachestats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CacheStats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evictionreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EvictionReport
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#materializereport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MaterializeReport
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#localcache-design-kirincachestore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LocalCache Design (kirin.cache.store)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="LocalCache Design (kirin.cache.store)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#commit-caching-behavior-get_commit-put_commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit Caching Behavior (get_commit / put_commit)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blob-caching-behavior-get_blob_path-get_or_fetch_blob" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Blob Caching Behavior (get_blob_path / get_or_fetch_blob)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-seekable-handle-open_verified-open_verified_blob" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified Seekable Handle (open_verified / open_verified_blob)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#amortized-bounded-lru-eviction-evict-stats-and-clear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amortized Bounded LRU Eviction (evict), stats(), and clear()
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-materialization-kirincachematerialize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Materialization (kirin.cache.materialize)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="File Materialization (kirin.cache.materialize)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#materializationsymlinkguard-copy_or_reflink" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MaterializationSymlinkGuard &amp; copy_or_reflink
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#materialize_commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        materialize_commit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#localfileview-collectionsabcmappingstr-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LocalFileView (collections.abc.Mapping[str, Path])
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#on-disk-cache-layout-default-policy-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On-Disk Cache Layout, Default Policy &amp; Security
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="On-Disk Cache Layout, Default Policy &amp; Security">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#default-cache-policy-default_cache_enabled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Cache Policy (default_cache_enabled)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#default-cache-directory-resolution-resolve_default_cache_dir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default Cache Directory Resolution (resolve_default_cache_dir)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cache-directory-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache Directory Structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cache-root-security-permission-enforcement-verify_cache_root" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache Root Security &amp; Permission Enforcement (verify_cache_root)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-models-kirincachetypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Models (kirin.cache.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Models (kirin.cache.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cacheconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CacheConfig
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cachestats" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CacheStats
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evictionreport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EvictionReport
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#materializereport" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MaterializeReport
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#localcache-design-kirincachestore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LocalCache Design (kirin.cache.store)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="LocalCache Design (kirin.cache.store)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#commit-caching-behavior-get_commit-put_commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit Caching Behavior (get_commit / put_commit)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blob-caching-behavior-get_blob_path-get_or_fetch_blob" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Blob Caching Behavior (get_blob_path / get_or_fetch_blob)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#verified-seekable-handle-open_verified-open_verified_blob" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verified Seekable Handle (open_verified / open_verified_blob)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#amortized-bounded-lru-eviction-evict-stats-and-clear" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amortized Bounded LRU Eviction (evict), stats(), and clear()
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-materialization-kirincachematerialize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Materialization (kirin.cache.materialize)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="File Materialization (kirin.cache.materialize)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#materializationsymlinkguard-copy_or_reflink" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MaterializationSymlinkGuard &amp; copy_or_reflink
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#materialize_commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        materialize_commit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#localfileview-collectionsabcmappingstr-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LocalFileView (collections.abc.Mapping[str, Path])
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="local-cache-file-materialization-low-level-design">Local Cache &amp; File Materialization - Low-Level Design</h1>
+<p><strong>Created</strong>: 2026-12-11
+<strong>HLD Link</strong>: ../../high-level-design.md</p>
+<h2 id="overview">Overview</h2>
+<p>This document specifies Kirin's local caching and file materialization layer
+(<code>kirin.cache</code>):</p>
+<ul>
+<li><strong><code>LocalCache</code></strong>: owner-private (<code>0o700</code>/<code>0o600</code>), verified content-addressed
+  disk cache for immutable blobs and immutable commit manifests (implementing
+  the <code>CommitCache</code> hook from the
+  <a href="../../commit-engine/LLD/">Commit Engine LLD</a>), with <code>per_catalog</code> isolation
+  by default, full SHA-256 verification on both writes and default hits, and
+  amortized bounded LRU eviction.</li>
+<li><strong><code>open_verified_blob</code></strong>: unified verified seekable file-handle helper
+  backing default <code>File.open()</code> reads (avoiding unverified remote range
+  streaming).</li>
+<li><strong><code>materialize_commit</code></strong>: symlink-safe checkout of an immutable
+  <code>CommitManifest</code> (or subset of logical paths) into a local directory using
+  staged copy-on-write reflinks (<code>clonefile</code> / <code>FICLONE</code>) with chunked-copy
+  fallback.</li>
+<li><strong><code>LocalFileView</code></strong>: read-only, lazy <code>collections.abc.Mapping[str, Path]</code>
+  context manager backed by <code>LocalCache</code> via instant reflinks/copies (replacing
+  the previous prototype's broken <code>LazyLocalFiles</code> wrapper without
+  re-downloading on every run).</li>
+</ul>
+<p>All modules in <code>kirin.cache</code> are pure Python, depend only on <code>kirin.storage</code>
+and <code>kirin.engine</code>, never import <code>obstore</code>, and never cache mutable <code>head.json</code>
+or dataset listings (tracked separately as a post-v1 enhancement in GitHub
+issue #70).</p>
+<h2 id="context">Context</h2>
+<p>Per the <a href="../../../high-level-design/">High-Level Design</a>,
+<a href="../../storage-backend/LLD/">Storage Backend LLD</a>, and
+<a href="../../commit-engine/LLD/">Commit Engine LLD</a>:</p>
+<ul>
+<li>Immutable blobs (<code>blobs/&lt;h[:2]&gt;/&lt;h[2:]&gt;</code>) and immutable commits
+  (<code>commits/&lt;hash&gt;.json</code>) never change, so disk caching requires no TTL or
+  invalidation once integrity is verified (HLD Decision 2 &amp; Decision 4).</li>
+<li>Every cache write streams to a temporary file, verifies SHA-256 and byte
+  length, and atomically renames into place; default cache hits verify SHA-256
+  as well (with opt-in <code>"size"</code> mode for trusted workstations) so enabling the
+  cache never downgrades read integrity below uncached <code>BlobStore</code> reads (HLD
+  Decision 4).</li>
+<li>Default cache directories are per-user with POSIX mode <code>0o700</code> (files
+  <code>0o600</code>), use <code>per_catalog</code> namespacing by default, and enforce symlink-safe
+  containment during materialization (HLD Decision 4).</li>
+<li><code>CommitCache.get_commit()</code> MUST verify every cached commit read from disk via
+  <code>parse_commit_manifest(..., dataset_name=dataset_name,
+  expected_hash=commit_hash)</code> and never fail a <code>CommitEngine</code> read/commit
+  operation on cache-local errors (Commit Engine LLD).</li>
+</ul>
+<h2 id="component-architecture">Component Architecture</h2>
+<pre><code class="language-text">┌───────────────────────────────────────────────────────────────────┐
+│  Callers: Public Python API (Catalog, Dataset, Commit, File)      │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+┌───────────────────────────────▼───────────────────────────────────┐
+│  kirin.cache (pure Python — zero obstore imports)                 │
+│  ┌────────────────┐ ┌─────────────────────┐ ┌───────────────────┐ │
+│  │ types.py       │ │ store.py            │ │ materialize.py    │ │
+│  │ - CacheConfig  │ │ - LocalCache        │ │ - materialize_    │ │
+│  │ - CacheStats   │ │   (CommitCache)     │ │   commit()        │ │
+│  │ - Eviction     │ │ - resolve_default_  │ │ - LocalFileView   │ │
+│  │   Report       │ │   cache_dir()       │ │ - copy_or_reflink │ │
+│  │ - Materialize  │ │ - verify_cache_root │ │ - Materialization │ │
+│  │   Report       │ │ - default_cache_    │ │   SymlinkGuard    │ │
+│  │                │ │   enabled()         │ │                   │ │
+│  │                │ │ - open_verified_    │ │                   │ │
+│  │                │ │   blob()            │ │                   │ │
+│  └────────────────┘ └──────────┬──────────┘ └─────────┬─────────┘ │
+└────────────────────────────────┼──────────────────────┼───────────┘
+                                 │                      │
+┌────────────────────────────────▼──────────────────────▼───────────┐
+│  kirin.engine (BlobStore, CommitCache) &amp; kirin.storage (manifests)│
+└───────────────────────────────────────────────────────────────────┘
+</code></pre>
+<h2 id="on-disk-cache-layout-default-policy-security">On-Disk Cache Layout, Default Policy &amp; Security</h2>
+<h3 id="default-cache-policy-default_cache_enabled">Default Cache Policy (<code>default_cache_enabled</code>)</h3>
+<p>Used by the Public Python API (LLD 4) when callers do not pass an explicit
+cache override:</p>
+<pre><code class="language-python">def default_cache_enabled(root_uri: str) -&gt; bool:
+    &quot;&quot;&quot;Return False for file:// and memory:// roots; True for all other
+    non-local, non-memory roots (remote cloud schemes and injected HTTPStore).
+    &quot;&quot;&quot;
+</code></pre>
+<ul>
+<li><strong>Local (<code>file://</code>) and in-memory (<code>memory://</code>) roots</strong>: caching disabled by
+  default (avoids duplicating local files across volumes or persisting
+  ephemeral in-memory test stores).</li>
+<li><strong>Remote object stores</strong> (<code>s3://</code>, <code>s3a://</code>, <code>gs://</code>, <code>az://</code>, <code>azure://</code>,
+  <code>abfs://</code>, <code>abfss://</code>, injected <code>HTTPStore</code>): caching enabled by default
+  using <code>LocalCache(CacheConfig())</code>.</li>
+<li>Callers may always opt in or out explicitly regardless of backend scheme.</li>
+</ul>
+<h3 id="default-cache-directory-resolution-resolve_default_cache_dir">Default Cache Directory Resolution (<code>resolve_default_cache_dir</code>)</h3>
+<pre><code class="language-python">def resolve_default_cache_dir() -&gt; Path:
+    &quot;&quot;&quot;Resolve and validate the OS-standard per-user default cache root.
+
+    Raises CacheError if an env-var override resolves to a relative path.
+    &quot;&quot;&quot;
+</code></pre>
+<p>Resolution order when <code>CacheConfig.cache_dir</code> is <code>None</code>:</p>
+<ol>
+<li><code>KIRIN_CACHE_DIR</code> env var (if set and non-empty).</li>
+<li>Otherwise OS-standard per-user cache location:</li>
+<li>macOS (<code>sys.platform == "darwin"</code>): <code>Path.home() / "Library" / "Caches" / "kirin"</code></li>
+<li>Windows (<code>sys.platform == "win32"</code>):
+     <code>Path(os.environ["LOCALAPPDATA"]) / "kirin" / "cache"</code> (falling back to
+     <code>Path.home() / "AppData" / "Local" / "kirin" / "cache"</code>)</li>
+<li>Linux / other POSIX:
+     <code>Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "kirin"</code></li>
+</ol>
+<p>Every environment-derived base (<code>KIRIN_CACHE_DIR</code>, <code>XDG_CACHE_HOME</code>, and
+<code>LOCALAPPDATA</code>) is expanded with <code>expanduser()</code> and rejected with <code>CacheError</code>
+if it is not an absolute path (<code>not path.is_absolute()</code>), preventing cwd-based
+cache redirection. Trust assumption: the user's home / env-configured parent
+directory is trusted and owned by the user (do not run privileged <code>root</code>
+processes with untrusted <code>HOME</code> / <code>KIRIN_CACHE_DIR</code>).</p>
+<h3 id="cache-directory-structure">Cache Directory Structure</h3>
+<pre><code class="language-text">&lt;cache_root&gt;/                               # POSIX mode 0o700 (owner only)
+├── .evict.lock                             # POSIX mode 0o600 (non-blocking)
+├── catalogs/
+│   └── &lt;catalog_id&gt;/                       # sha256(root_uri)[:32]
+│       ├── commits/
+│       │   └── &lt;dataset_name&gt;/
+│       │       └── &lt;commit_hash&gt;.json      # POSIX mode 0o600
+│       └── blobs/                          # used when namespace=&quot;per_catalog&quot;
+│           └── &lt;sha256[:2]&gt;/
+│               └── &lt;sha256[2:]&gt;            # POSIX mode 0o600 (0o400 if hardlinked)
+└── shared-blobs/                           # used when namespace=&quot;shared&quot;
+    └── &lt;sha256[:2]&gt;/
+        └── &lt;sha256[2:]&gt;                    # POSIX mode 0o600 (0o400 if hardlinked)
+</code></pre>
+<p>Namespace key derivation &amp; trust boundary:</p>
+<ul>
+<li>Callers MUST pass <code>StorageBackend.root_uri</code> verbatim (already sanitized and
+  trailing-slash normalized, with unique <code>memory://id-&lt;uuid4_hex&gt;</code> per isolated
+  <code>MemoryStore</code>).</li>
+<li><code>catalog_id = hashlib.sha256(root_uri.encode("utf-8")).hexdigest()[:32]</code>
+  (128-bit prefix).</li>
+<li><strong>Default <code>namespace="per_catalog"</code></strong> provides URI-hygiene and deduplication
+  separation between distinct catalog URIs. Note: it is <strong>not</strong> a
+  cross-credential boundary for processes running under the same OS UID (which
+  share filesystem access to <code>&lt;cache_root&gt;</code> and produce the same <code>catalog_id</code>
+  for one URI accessed under different profiles). For strict cross-credential
+  isolation, use separate OS users or separate <code>cache_dir</code> directories per
+  security principal.</li>
+<li><strong>Opt-in <code>namespace="shared"</code></strong> stores blobs under <code>shared-blobs/</code> for
+  cross-catalog deduplication on single-user workstations. Commit manifests are
+  <strong>always</strong> namespaced under <code>catalogs/&lt;catalog_id&gt;/commits/&lt;dataset_name&gt;/</code>.</li>
+</ul>
+<h3 id="cache-root-security-permission-enforcement-verify_cache_root">Cache Root Security &amp; Permission Enforcement (<code>verify_cache_root</code>)</h3>
+<pre><code class="language-python">def verify_cache_root(cache_dir: Path) -&gt; Path:
+    &quot;&quot;&quot;Create (if absent) and validate cache root ownership, mode, and symlink safety.
+
+    Returns canonical Path to cache root. Raises CachePermissionError on
+    symlink/junction, wrong UID, or non-private POSIX mode.
+    &quot;&quot;&quot;
+</code></pre>
+<p>Scope of checks:</p>
+<ul>
+<li><strong>At <code>LocalCache.__init__()</code></strong> (<code>verify_cache_root</code> — fail loud):</li>
+<li>Reject if <code>cache_dir</code> itself is a symlink or (on Windows) an NTFS junction
+     (<code>os.path.islink(p)</code> or <code>os.path.isjunction(p)</code> -&gt; <code>CachePermissionError</code>).
+     Resolve ancestor OS symlinks <em>above</em> <code>cache_dir</code> (such as <code>/var -&gt;
+     /private/var</code> on macOS) via <code>cache_dir.parent.resolve() / cache_dir.name</code>.</li>
+<li>Create <code>&lt;cache_root&gt;</code> if absent (<code>os.makedirs(..., mode=0o700,
+     exist_ok=True)</code>) and apply <code>os.chmod(cache_root, 0o700)</code> on creation.</li>
+<li>On POSIX, inspect <code>st = os.lstat(cache_root)</code>:<ul>
+<li>Must satisfy <code>stat.S_ISDIR(st.st_mode)</code> (<code>CachePermissionError</code>).</li>
+<li>Must satisfy <code>st.st_uid == os.getuid()</code> (<code>CachePermissionError</code>).</li>
+<li>Must satisfy <code>(st.st_mode &amp; 0o077) == 0</code> (<code>CachePermissionError</code>).</li>
+</ul>
+</li>
+<li>On Windows: per-user <code>%LOCALAPPDATA%</code> ACLs are the OS permission
+     boundary; verify <code>cache_root</code> is a real directory and not a reparse point
+     (<code>not os.path.islink(p) and not os.path.isjunction(p)</code>).</li>
+<li><strong>On each cache read/write</strong> (O(depth) per target path — NOT a full-tree
+  walk):</li>
+<li>Walk only the path components from <code>&lt;cache_root&gt;</code> down to the target key,
+    rejecting any symlink or Windows junction (<code>os.path.islink</code> /
+    <code>os.path.isjunction</code> -&gt; <code>CachePermissionError</code>).</li>
+<li>Internal subdirectories are created with mode <code>0o700</code>.</li>
+<li>Every temp file is created with <code>O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW</code>
+    at mode <code>0o600</code> on POSIX (and via Win32 <code>CreateFileW</code> with
+    <code>FILE_FLAG_OPEN_REPARSE_POINT</code> on Windows) and published atomically via
+    <code>os.replace()</code>.</li>
+</ul>
+<h2 id="data-models-kirincachetypes">Data Models (<code>kirin.cache.types</code>)</h2>
+<p>Constants (defined in <code>kirin.cache.types</code>):</p>
+<ul>
+<li><code>DEFAULT_CACHE_MAX_BYTES: int = 10 * 1024 * 1024 * 1024</code> (10 GiB)</li>
+<li><code>EVICT_LOW_WATERMARK_RATIO: float = 0.9</code></li>
+<li><code>EVICT_TRIGGER_WRITE_RATIO: float = 0.05</code> (trigger eviction after 5% of
+  <code>max_bytes</code> written)</li>
+<li><code>EVICT_MIN_INTERVAL_SECONDS: float = 60.0</code></li>
+<li><code>STALE_TEMP_AGE_SECONDS: float = 3600.0</code> (1 hour)</li>
+</ul>
+<p>All models are frozen dataclasses in <code>kirin.cache.types</code>:</p>
+<h3 id="cacheconfig"><code>CacheConfig</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cache_dir</code></td>
+<td><code>Path \| None</code></td>
+<td><code>None</code></td>
+<td>Root directory (<code>None</code> -&gt; <code>resolve_default_cache_dir()</code>)</td>
+</tr>
+<tr>
+<td><code>max_bytes</code></td>
+<td><code>int \| None</code></td>
+<td><code>DEFAULT_CACHE_MAX_BYTES</code></td>
+<td>Maximum total cache size in bytes (<code>&gt;= 1</code>, or <code>None</code> for unbounded)</td>
+</tr>
+<tr>
+<td><code>namespace</code></td>
+<td><code>Literal["per_catalog", "shared"]</code></td>
+<td><code>"per_catalog"</code></td>
+<td>Blob namespace separation mode</td>
+</tr>
+<tr>
+<td><code>verify_on_hit</code></td>
+<td><code>Literal["sha256", "size"]</code></td>
+<td><code>"sha256"</code></td>
+<td>Blob cache-hit verification mode (<code>"sha256"</code> default matches HLD verified-cache guarantee; <code>"size"</code> opt-in for trusted local disks; commits always verify full JCS SHA-256)</td>
+</tr>
+<tr>
+<td><code>max_manifest_bytes</code></td>
+<td><code>int</code></td>
+<td><code>COMMIT_MAX_BYTES</code> (64 MiB)</td>
+<td>Maximum cached commit manifest byte size (enforced on both write and read)</td>
+</tr>
+</tbody>
+</table>
+<p>Validation in <code>CacheConfig.__post_init__</code>:</p>
+<ul>
+<li><code>max_bytes is None or (type(max_bytes) is int and max_bytes &gt;= 1)</code> (<code>ValueError</code>).</li>
+<li><code>namespace in ("per_catalog", "shared")</code> (<code>ValueError</code>).</li>
+<li><code>verify_on_hit in ("sha256", "size")</code> (<code>ValueError</code>).</li>
+<li><code>type(max_manifest_bytes) is int and max_manifest_bytes &gt;= 1</code> (<code>ValueError</code>).</li>
+</ul>
+<h3 id="cachestats"><code>CacheStats</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cache_dir</code></td>
+<td><code>Path</code></td>
+<td>Resolved cache root path</td>
+</tr>
+<tr>
+<td><code>total_bytes</code></td>
+<td><code>int</code></td>
+<td>Total bytes of cached blobs and commits (excludes <code>.evict.lock</code> and in-flight <code>.kirin-tmp-*</code>)</td>
+</tr>
+<tr>
+<td><code>blob_count</code></td>
+<td><code>int</code></td>
+<td>Total cached blob files</td>
+</tr>
+<tr>
+<td><code>commit_count</code></td>
+<td><code>int</code></td>
+<td>Total cached commit manifest files</td>
+</tr>
+<tr>
+<td><code>catalog_count</code></td>
+<td><code>int</code></td>
+<td>Number of valid 32-hex catalog directories under <code>catalogs/</code></td>
+</tr>
+<tr>
+<td><code>max_bytes</code></td>
+<td><code>int \| None</code></td>
+<td>Configured upper bound</td>
+</tr>
+</tbody>
+</table>
+<h3 id="evictionreport"><code>EvictionReport</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>evicted_blobs</code></td>
+<td><code>int</code></td>
+<td>Number of cached blobs removed</td>
+</tr>
+<tr>
+<td><code>evicted_commits</code></td>
+<td><code>int</code></td>
+<td>Number of cached commit manifests removed</td>
+</tr>
+<tr>
+<td><code>cleaned_temp_files</code></td>
+<td><code>int</code></td>
+<td>Number of stale <code>.kirin-tmp-*</code> files removed</td>
+</tr>
+<tr>
+<td><code>freed_bytes</code></td>
+<td><code>int</code></td>
+<td>Total bytes freed</td>
+</tr>
+<tr>
+<td><code>remaining_bytes</code></td>
+<td><code>int</code></td>
+<td>Remaining cached bytes after sweep (<code>0</code> after full <code>clear(root_uri=None)</code>)</td>
+</tr>
+<tr>
+<td><code>skipped_busy</code></td>
+<td><code>bool</code></td>
+<td><code>True</code> if another process held <code>.evict.lock</code> during <code>evict()</code>; always <code>False</code> for <code>clear()</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="materializereport"><code>MaterializeReport</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dest_dir</code></td>
+<td><code>Path</code></td>
+<td>Canonical destination root directory</td>
+</tr>
+<tr>
+<td><code>commit_hash</code></td>
+<td><code>str</code></td>
+<td>Materialized commit SHA-256 hash</td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td><code>Mapping[str, Path]</code></td>
+<td>Sorted immutable mapping (<code>MappingProxyType</code>) of normalized logical path -&gt; materialized local <code>Path</code></td>
+</tr>
+<tr>
+<td><code>cache_hits</code></td>
+<td><code>int</code></td>
+<td>Files satisfied from <code>LocalCache</code></td>
+</tr>
+<tr>
+<td><code>cache_misses</code></td>
+<td><code>int</code></td>
+<td>Files fetched from <code>StorageBackend</code> (including direct fallbacks)</td>
+</tr>
+<tr>
+<td><code>total_bytes</code></td>
+<td><code>int</code></td>
+<td>Sum of materialized file sizes in bytes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="localcache-design-kirincachestore"><code>LocalCache</code> Design (<code>kirin.cache.store</code>)</h2>
+<pre><code class="language-python">class LocalCache:
+    &quot;&quot;&quot;Verified content-addressed local disk cache implementing CommitCache.
+
+    Thread-safe and multi-process safe across all read, fill, evict, and clear
+    methods (concurrent fills of the same blob/commit stream to distinct UUID
+    temp files and converge atomically via os.replace).
+    &quot;&quot;&quot;
+
+    def __init__(self, config: CacheConfig | None = None) -&gt; None: ...
+
+    @property
+    def config(self) -&gt; CacheConfig: ...
+
+    @property
+    def cache_dir(self) -&gt; Path: ...
+
+    # --- CommitCache protocol implementation ---
+    def get_commit(
+        self,
+        root_uri: str,
+        dataset_name: str,
+        commit_hash: str,
+    ) -&gt; CommitManifest | None: ...
+
+    def put_commit(
+        self,
+        root_uri: str,
+        dataset_name: str,
+        raw_bytes: bytes,
+        manifest: CommitManifest,
+    ) -&gt; None: ...
+
+    # --- Verified blob caching ---
+    def get_blob_path(
+        self,
+        root_uri: str,
+        expected_hash: str,
+        expected_size: int,
+    ) -&gt; Path | None: ...
+
+    def get_or_fetch_blob(
+        self,
+        blob_store: BlobStore,
+        root_uri: str,
+        expected_hash: str,
+        expected_size: int,
+    ) -&gt; tuple[Path, bool]:
+        &quot;&quot;&quot;Return (cached_path, was_cache_hit).
+
+        Raises CacheEntryTooLargeError if config.max_bytes is set and
+        expected_size &gt; config.max_bytes.
+        Raises CachePermissionError if a symlink/junction is detected inside
+        cache_root.
+        Raises IntegrityError or StorageError on remote verification/I/O error.
+        &quot;&quot;&quot;
+        ...
+
+    def open_verified(
+        self,
+        blob_store: BlobStore,
+        root_uri: str,
+        expected_hash: str,
+        expected_size: int,
+    ) -&gt; AbstractContextManager[BinaryIO]: ...
+
+    # --- Maintenance &amp; inspection ---
+    def evict(
+        self,
+        *,
+        protected_paths: Collection[Path] = (),
+    ) -&gt; EvictionReport: ...
+
+    def stats(self) -&gt; CacheStats: ...
+
+    def clear(self, *, root_uri: str | None = None) -&gt; EvictionReport: ...
+
+def open_verified_blob(
+    blob_store: BlobStore,
+    expected_hash: str,
+    expected_size: int,
+    *,
+    cache: LocalCache | None = None,
+    root_uri: str | None = None,
+) -&gt; AbstractContextManager[BinaryIO]:
+    &quot;&quot;&quot;Unified entry point for verified seekable reads (cached or uncached).
+
+    Raises ValueError if cache is not None and root_uri is None. Callers MUST
+    pass StorageBackend.root_uri verbatim.
+    &quot;&quot;&quot;
+</code></pre>
+<h3 id="commit-caching-behavior-get_commit-put_commit">Commit Caching Behavior (<code>get_commit</code> / <code>put_commit</code>)</h3>
+<p>Consistent with the <code>CommitCache</code> protocol ("never fail a <code>CommitEngine</code> read
+or commit operation"): <code>LocalCache.__init__()</code> fails loudly with
+<code>CachePermissionError</code> on an insecure root, while <code>get_commit()</code> and
+<code>put_commit()</code> swallow any subsequent cache-local <code>CacheError</code> or <code>OSError</code>
+with <code>logger.warning</code> and return <code>None</code> / skip so <code>CommitEngine</code> falls back
+cleanly to <code>StorageBackend</code>.</p>
+<ul>
+<li><strong><code>get_commit(root_uri, dataset_name, commit_hash)</code></strong>:</li>
+<li>Validates <code>dataset_name</code> and <code>commit_hash</code> (<code>validate_dataset_name</code>,
+     <code>validate_sha256</code>).</li>
+<li>Resolves <code>&lt;cache_root&gt;/catalogs/&lt;catalog_id&gt;/commits/&lt;dataset_name&gt;/&lt;commit_hash&gt;.json</code>
+     and checks target components for symlinks/junctions.</li>
+<li>If file does not exist -&gt; returns <code>None</code>.</li>
+<li>Opens without following symlinks (<code>os.O_RDONLY | os.O_NOFOLLOW</code> on POSIX;
+     Win32 <code>FILE_FLAG_OPEN_REPARSE_POINT</code> on Windows) inside
+     <code>with os.fdopen(...) as fh:</code>:<ul>
+<li>Checks <code>stat.S_ISREG(st.st_mode)</code> and <code>st.st_size &lt;=
+   self.config.max_manifest_bytes</code>. If non-regular or oversize: logs
+   <code>logger.warning</code>, unlinks the file (<code>except OSError: pass</code>), and returns
+   <code>None</code>.</li>
+<li>Reads raw bytes and calls <code>parse_commit_manifest(raw,
+   dataset_name=dataset_name, expected_hash=commit_hash)</code> (mandatory JCS
+   SHA-256 verification).</li>
+<li>On <code>CorruptManifestError</code>, <code>UnsupportedFormatError</code>, or
+   <code>IntegrityError</code>: logs <code>logger.warning</code>, unlinks the corrupt cached file
+   (<code>except OSError: pass</code>), and returns <code>None</code>.</li>
+<li>On valid hit: touches LRU timestamp on the open fd (<code>os.utime(fh.fileno(),
+   None)</code> on POSIX, <code>os.utime(target_path, None)</code> on Windows, both wrapped
+   in <code>except OSError: pass</code>) and returns the deeply frozen <code>CommitManifest</code>.</li>
+</ul>
+</li>
+<li><strong><code>put_commit(root_uri, dataset_name, raw_bytes, manifest)</code></strong>:</li>
+<li>Skips caching (logs <code>logger.debug</code>) if <code>len(raw_bytes) &gt;
+    self.config.max_manifest_bytes</code> or (<code>self.config.max_bytes is not None and
+    len(raw_bytes) &gt; self.config.max_bytes</code>).</li>
+<li>Writes <code>raw_bytes</code> to sibling temp file <code>.kirin-tmp-&lt;uuid4_hex&gt;</code> (<code>0o600</code>),
+    registers the temp path in an in-process active-temps set, flushes, closes,
+    publishes via <code>os.replace(tmp_path, target_path)</code>, unlinks <code>tmp_path</code> and
+    unregisters in <code>finally</code>.</li>
+<li>Records <code>len(raw_bytes)</code> toward the amortized eviction trigger and runs
+    <code>maybe_evict(protected_paths=(target_path,))</code> best-effort.</li>
+</ul>
+<h3 id="blob-caching-behavior-get_blob_path-get_or_fetch_blob">Blob Caching Behavior (<code>get_blob_path</code> / <code>get_or_fetch_blob</code>)</h3>
+<ol>
+<li>Validate <code>expected_hash</code> (<code>validate_sha256</code>) and <code>expected_size</code>
+   (<code>type(v) is int and v &gt;= 0</code>, else <code>ValueError</code>).</li>
+<li>Compute target path under <code>catalogs/&lt;catalog_id&gt;/blobs/&lt;h[:2]&gt;/&lt;h[2:]&gt;</code>
+   (<code>"per_catalog"</code>) or <code>shared-blobs/&lt;h[:2]&gt;/&lt;h[2:]&gt;</code> (<code>"shared"</code>).</li>
+<li><strong><code>get_blob_path</code> (cache hit check)</strong>:</li>
+<li>Walk components from <code>&lt;cache_root&gt;</code> to target checking no symlink/junction
+     (<code>CachePermissionError</code> propagates — never silently use a symlinked cache).</li>
+<li>If absent -&gt; return <code>None</code>.</li>
+<li>Open without following symlinks (<code>os.O_RDONLY | os.O_NOFOLLOW</code> on POSIX;
+     Win32 <code>CreateFileW</code> with <code>FILE_FLAG_OPEN_REPARSE_POINT</code> on Windows) inside
+     <code>with os.fdopen(...) as fh:</code>:<ul>
+<li>Verify <code>stat.S_ISREG(st.st_mode)</code> and <code>st.st_size == expected_size</code>.</li>
+<li>When <code>config.verify_on_hit == "sha256"</code> (default): verify
+   <code>hashlib.file_digest(fh, "sha256").hexdigest() == expected_hash</code>.</li>
+<li>On size or hash mismatch: log <code>logger.warning("Evicting corrupt cached
+   blob: {!r}", expected_hash)</code>, unlink (<code>except OSError: pass</code>), and
+   return <code>None</code>.</li>
+<li>On valid hit: update LRU timestamp via <code>os.utime(fh.fileno(), None)</code> on
+   POSIX (<code>os.utime(target_path, None)</code> on Windows), wrapped in
+   <code>except OSError: pass</code>, and return <code>target_path</code>.</li>
+</ul>
+</li>
+<li><strong><code>get_or_fetch_blob</code> (miss fill)</strong>:</li>
+<li>Check <code>get_blob_path(...)</code>; on hit return <code>(path, True)</code>.</li>
+<li>If <code>self.config.max_bytes is not None and expected_size &gt;
+     self.config.max_bytes</code>: raise <code>CacheEntryTooLargeError</code>.</li>
+<li>Create parent shard directory (<code>0o700</code>, verifying no symlink/junction).</li>
+<li>Create sibling temp file <code>.kirin-tmp-&lt;uuid4_hex&gt;</code> (<code>0o600</code>, <code>O_CREAT |
+     O_EXCL | O_WRONLY | O_NOFOLLOW</code>), registering it in the in-process
+     active-temps set so concurrent eviction never treats an active slow
+     download as stale (and refreshing temp <code>mtime</code> every ~60s during multi-
+     minute downloads).</li>
+<li>Stream chunks from <code>blob_store.iter_verified_chunks(expected_hash,
+     expected_size)</code> into temp file (verifies SHA-256 and exact length before
+     exiting; raises <code>IntegrityError</code> on mismatch).</li>
+<li>Flush, close, and publish atomically via <code>os.replace(tmp_path,
+     target_path)</code>. Unlink <code>tmp_path</code> and unregister in <code>finally</code> on error.</li>
+<li>Update amortized eviction counter and call
+     <code>maybe_evict(protected_paths=(target_path,))</code> best-effort.</li>
+<li>Return <code>(target_path, False)</code>.</li>
+</ol>
+<h3 id="verified-seekable-handle-open_verified-open_verified_blob">Verified Seekable Handle (<code>open_verified</code> / <code>open_verified_blob</code>)</h3>
+<p><code>open_verified_blob(blob_store, expected_hash, expected_size, *, cache=None,
+root_uri=None)</code> (delegated to by <code>LocalCache.open_verified</code>):</p>
+<ol>
+<li>Acquire a verified seekable handle <code>fh</code> inside an acquisition helper
+   (outside the final <code>yield</code> so caller errors inside the <code>with</code> body never
+   trigger fallback):</li>
+<li>If <code>cache is not None</code>:<ul>
+<li>Require <code>root_uri is not None</code> (else <code>ValueError</code>).</li>
+<li>Attempt up to 2 tries on non-<code>StorageError</code> <code>FileNotFoundError</code> (handles
+   concurrent cross-process <code>evict()</code> removing <code>cached_path</code> before open):</li>
+<li><code>cached_path, _ = cache.get_or_fetch_blob(blob_store, root_uri,
+      expected_hash, expected_size)</code></li>
+<li>Open <code>cached_path</code> read-only (<code>os.O_RDONLY | os.O_NOFOLLOW</code> on POSIX;
+      Win32 <code>CreateFileW</code> with <code>FILE_FLAG_OPEN_REPARSE_POINT</code> on Windows),
+      verify <code>S_ISREG</code> and <code>st_size == expected_size</code>, and assign <code>fh</code>.</li>
+<li>Explicit clause order (critical because <code>ObjectNotFoundError</code> subclasses
+   both <code>StorageError</code> and <code>FileNotFoundError</code>!):</li>
+<li><code>except (IntegrityError, StorageError, CachePermissionError): raise</code>
+     (evaluated <strong>before</strong> <code>FileNotFoundError</code> retry and <code>OSError</code> fallback
+     so missing remote blobs are never retried or swallowed).</li>
+<li><code>except FileNotFoundError:</code> retry once, then fall through to Step 2.</li>
+<li><code>except (CacheEntryTooLargeError, OSError):</code> log <code>logger.warning</code> and
+     fall through to Step 2.</li>
+</ul>
+</li>
+<li>Uncached / fallback acquisition (when <code>fh</code> was not obtained from cache):</li>
+<li>Open a private <code>0o600</code> <code>tempfile.TemporaryFile()</code> (unlinked immediately on
+     POSIX; auto-deleted on close on Windows).</li>
+<li>Stream all chunks from <code>blob_store.iter_verified_chunks(expected_hash,
+     expected_size)</code> into the temp file (raises <code>IntegrityError</code> on mismatch).</li>
+<li>Seek to <code>0</code> and assign <code>fh</code>.</li>
+<li>Single context-manager yield outside the fallback <code>try/except</code>:
+   <code>try: yield fh finally: fh.close()</code>.</li>
+</ol>
+<h3 id="amortized-bounded-lru-eviction-evict-stats-and-clear">Amortized Bounded LRU Eviction (<code>evict</code>), <code>stats()</code>, and <code>clear()</code></h3>
+<ul>
+<li><strong>Amortized auto-trigger (<code>maybe_evict</code>)</strong>:</li>
+<li>Automatic eviction inside <code>get_or_fetch_blob</code> / <code>put_commit</code> does <strong>not</strong>
+    walk the cache on every fill (avoiding O(N²) warmup). Under an in-process
+    lock, <code>LocalCache</code> tracks <code>bytes_written_since_evict</code> and
+    <code>last_evict_monotonic</code> and invokes <code>evict()</code> only when <code>max_bytes is not
+    None</code> and either:<ul>
+<li><code>bytes_written_since_evict &gt;= max(1, int(max_bytes *
+  EVICT_TRIGGER_WRITE_RATIO))</code> (5% of budget), OR</li>
+<li><code>time.monotonic() - last_evict_monotonic &gt;= EVICT_MIN_INTERVAL_SECONDS</code>
+  (60s) with <code>bytes_written_since_evict &gt; 0</code>.</li>
+</ul>
+</li>
+<li>Automatic eviction is a <strong>soft bound</strong>: between sweeps, total cache usage
+    may temporarily exceed <code>max_bytes</code> by up to ~5% per writer process (or up
+    to 60s of writes). Callers needing a strict disk cap can invoke
+    <code>cache.evict()</code> explicitly, which always executes immediately.</li>
+<li><strong>Locking</strong>:</li>
+<li>Uses per-<code>cache_dir</code> in-process <code>threading.Lock</code> (re-initialized via
+    <code>os.register_at_fork(after_in_child=...)</code> on POSIX) plus a non-blocking
+    exclusive OS lock on <code>&lt;cache_root&gt;/.evict.lock</code> (<code>O_CREAT | O_RDWR |
+    O_NOFOLLOW</code>, <code>0o600</code>, POSIX <code>flock(LOCK_EX | LOCK_NB)</code> / Windows
+    <code>LockFileEx(LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY)</code> or
+    <code>msvcrt.LK_NBLCK</code> at offset <code>0</code>).</li>
+<li>If <code>.evict.lock</code> is busy during <code>evict()</code>, return immediately with
+    <code>EvictionReport(..., skipped_busy=True)</code>.</li>
+<li><strong>Sweep algorithm (<code>evict</code>)</strong>:</li>
+<li>Walk <code>catalogs/</code> and <code>shared-blobs/</code> without following symlinks/junctions:<ul>
+<li>Any <code>.kirin-tmp-*</code> file not in the current process's active-temps set
+   with <code>now - st_mtime &gt; STALE_TEMP_AGE_SECONDS</code> is unlinked
+   (<code>cleaned_temp_files += 1</code>, <code>except OSError: pass</code>).</li>
+<li>Collect <code>(st_mtime, st_size, path, kind)</code> for cached blobs and commits,
+   summing <code>total_bytes</code>.</li>
+</ul>
+</li>
+<li>When <code>self.config.max_bytes is not None and total_bytes &gt;
+     self.config.max_bytes</code>:<ul>
+<li><code>target_bytes = int(self.config.max_bytes * EVICT_LOW_WATERMARK_RATIO)</code>.</li>
+<li>Sort entries ascending by <code>st_mtime</code>, resolve <code>protected_paths</code>, and
+   unlink oldest non-protected entries until <code>total_bytes &lt;= target_bytes</code>
+   (<code>except (FileNotFoundError, PermissionError): continue</code>).</li>
+</ul>
+</li>
+<li>Reset <code>bytes_written_since_evict = 0</code>, record <code>last_evict_monotonic</code>, and
+     return <code>EvictionReport</code>.</li>
+<li><strong><code>stats()</code></strong>:</li>
+<li>Read-only walk of <code>catalogs/</code> and <code>shared-blobs/</code> (does not block on
+    <code>.evict.lock</code>; skips <code>.evict.lock</code> and <code>.kirin-tmp-*</code> files; ignores
+    <code>FileNotFoundError</code> from concurrent eviction; counts only valid 32-hex
+    catalog directories under <code>catalogs/</code>). Returns <code>CacheStats</code>.</li>
+<li><strong><code>clear(root_uri=None)</code></strong>:</li>
+<li>Acquires <code>.evict.lock</code> with a bounded 30s retry loop (mapping timeout to
+    <code>CacheError</code>).</li>
+<li>Removes all cached blobs and commits across <code>catalogs/</code> and <code>shared-blobs/</code>
+    when <code>root_uri is None</code> (<code>remaining_bytes=0</code>, <code>skipped_busy=False</code>), or
+    removes only <code>&lt;cache_root&gt;/catalogs/&lt;catalog_id&gt;/</code> when <code>root_uri</code> is
+    provided (leaving <code>shared-blobs/</code> intact; computes <code>remaining_bytes</code> across
+    the remaining cache). Returns <code>EvictionReport</code>.</li>
+</ul>
+<h2 id="file-materialization-kirincachematerialize">File Materialization (<code>kirin.cache.materialize</code>)</h2>
+<h3 id="materializationsymlinkguard-copy_or_reflink"><code>MaterializationSymlinkGuard</code> &amp; <code>copy_or_reflink</code></h3>
+<pre><code class="language-python">LinkMode: TypeAlias = Literal[&quot;auto&quot;, &quot;copy&quot;, &quot;reflink&quot;, &quot;hardlink&quot;]
+ViewLinkMode: TypeAlias = Literal[&quot;auto&quot;, &quot;copy&quot;, &quot;reflink&quot;]
+
+class MaterializationSymlinkGuard:
+    &quot;&quot;&quot;Enforces symlink/junction containment inside a materialization root.&quot;&quot;&quot;
+
+    @staticmethod
+    def check_dest_root(dest_dir: Path) -&gt; Path:
+        &quot;&quot;&quot;Reject symlink/junction or existing non-directory dest_dir
+        (`InvalidPathError`), create if absent, return canonical root.
+        &quot;&quot;&quot;
+        ...
+
+    @staticmethod
+    def check_target(dest_root: Path, normalized_rel_path: str) -&gt; Path:
+        &quot;&quot;&quot;Walk every component from dest_root downward rejecting symlinks and
+        Windows junctions; verify target resolves inside dest_root.
+        Raises InvalidPathError on violation.
+        &quot;&quot;&quot;
+        ...
+
+    @staticmethod
+    def verify_published(dest_root: Path, target: Path) -&gt; None:
+        &quot;&quot;&quot;Post-publish containment check: verify target is not a symlink/junction
+        and resolves inside dest_root; unlink target and raise InvalidPathError
+        on escape.
+        &quot;&quot;&quot;
+        ...
+
+def copy_or_reflink(
+    src: Path,
+    dst: Path,
+    *,
+    mode: LinkMode,
+    overwrite: bool,
+) -&gt; None:
+    &quot;&quot;&quot;Stage src into a sibling `.kirin-mat-&lt;uuid4_hex&gt;` temp file inside
+    dst.parent and publish atomically to dst.
+
+    NEVER opens or truncates dst directly (prevents clobbering existing files
+    when overwrite=False and prevents rewriting shared hardlink inodes).
+    Always unlinks the temp path in finally on any failure.
+    &quot;&quot;&quot;
+</code></pre>
+<p>Staging &amp; publish rules inside <code>copy_or_reflink(src, dst, *, mode, overwrite)</code>:</p>
+<ol>
+<li>Create sibling staging path <code>tmp_path = dst.parent /
+   f".kirin-mat-{uuid4().hex}"</code>.</li>
+<li>Populate <code>tmp_path</code> from <code>src</code> (opened with <code>O_NOFOLLOW</code> on POSIX /
+   <code>FILE_FLAG_OPEN_REPARSE_POINT</code> on Windows):</li>
+<li><strong><code>"reflink"</code> / <code>"auto"</code></strong>:<ul>
+<li>macOS (<code>darwin</code>): <code>libc.clonefile(src_b, tmp_b, CLONE_NOFOLLOW)</code>
+   (creates <code>tmp_path</code> atomically; if it fails, unlink <code>tmp_path</code> if
+   created).</li>
+<li>Linux (<code>linux</code>): open fresh <code>tmp_path</code> (<code>O_CREAT | O_EXCL | O_WRONLY |
+   O_NOFOLLOW</code>, <code>0o600</code>), run <code>fcntl.ioctl(dst_fd, FICLONE, src_fd)</code>; on
+   failure close and unlink <code>tmp_path</code> (see errno table below).</li>
+</ul>
+</li>
+<li><strong><code>"copy"</code></strong>: open fresh <code>tmp_path</code> (<code>O_CREAT | O_EXCL | O_WRONLY |
+     O_NOFOLLOW</code>, <code>0o600</code>) and stream-copy <code>src</code> in chunks.</li>
+<li><strong><code>"hardlink"</code> (explicit opt-in only)</strong>:<ul>
+<li>Caller (<code>materialize_commit</code>) MUST verify <code>cache.config.verify_on_hit ==
+   "sha256"</code> (else raise <code>CacheError</code> — forbids unprotected hardlinks with
+   size-only verification).</li>
+<li>Set <code>src</code> read-only (<code>os.chmod(src, 0o400)</code> on POSIX; note cached blob
+   transitions from <code>0o600</code> to <code>0o400</code>), create <code>os.link(src, tmp_path)</code>
+   (mapping <code>EXDEV</code>, <code>ENOTSUP</code>, <code>EOPNOTSUPP</code>, <code>EPERM</code>, and <code>EMLINK</code> to
+   <code>CacheError</code> so explicit <code>link_mode="hardlink"</code> fails loudly on
+   unsupported/cross-device filesystems instead of falling back to a remote
+   download), then <code>fstat</code> both <code>src</code> and <code>tmp_path</code> to confirm identical
+   <code>(st_ino, st_dev)</code> and <code>(st_mode &amp; 0o222) == 0</code>; if verification fails
+   (concurrent replace race), unlink <code>tmp_path</code> and fall back to <code>"copy"</code>.</li>
+</ul>
+</li>
+<li><strong>Unified atomic publish (<code>tmp_path</code> -&gt; <code>dst</code>)</strong>:</li>
+<li><code>overwrite=True</code>: <code>os.replace(tmp_path, dst)</code> (replaces directory entry
+     atomically; never writes through an existing symlink or hardlinked inode).</li>
+<li><code>overwrite=False</code>:<ul>
+<li>POSIX: <code>os.link(tmp_path, dst)</code> followed by <code>os.unlink(tmp_path)</code>
+   (atomic no-clobber; raises <code>FileExistsError</code> on race; on filesystems
+   lacking hardlinks, use <code>renameat2(RENAME_NOREPLACE)</code> where available).</li>
+<li>Windows: <code>os.rename(tmp_path, dst)</code> (atomically raises <code>FileExistsError</code>
+   if <code>dst</code> exists).</li>
+</ul>
+</li>
+<li>Always unlink <code>tmp_path</code> in <code>finally</code> if it still exists.</li>
+</ol>
+<p>Reflink errno handling table:</p>
+<table>
+<thead>
+<tr>
+<th>Platform / Errno</th>
+<th><code>mode="auto"</code></th>
+<th><code>mode="reflink"</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EXDEV</code>, <code>ENOTSUP</code>, <code>EOPNOTSUPP</code>, <code>EINVAL</code>, <code>EPERM</code>, <code>ENOSYS</code>, or Windows</td>
+<td>Unlink <code>tmp_path</code> (if created) and fall back to <code>"copy"</code></td>
+<td>Unlink <code>tmp_path</code> (if created) and raise <code>CacheError</code></td>
+</tr>
+<tr>
+<td><code>ENOENT</code> (source evicted concurrently)</td>
+<td>Propagate <code>FileNotFoundError</code> for caller retry/fallback</td>
+<td>Propagate <code>FileNotFoundError</code></td>
+</tr>
+<tr>
+<td>Other <code>OSError</code> (<code>ENOSPC</code>, <code>EACCES</code>, etc.)</td>
+<td>Unlink <code>tmp_path</code> and propagate <code>OSError</code></td>
+<td>Unlink <code>tmp_path</code> and propagate <code>OSError</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="materialize_commit"><code>materialize_commit</code></h3>
+<pre><code class="language-python">def materialize_commit(
+    commit: CommitManifest,
+    blob_store: BlobStore,
+    dest_dir: Path,
+    *,
+    cache: LocalCache | None = None,
+    root_uri: str | None = None,
+    paths: Sequence[str] | None = None,
+    link_mode: LinkMode = &quot;auto&quot;,
+    overwrite: bool = False,
+) -&gt; MaterializeReport: ...
+</code></pre>
+<p>Trust assumption: <code>dest_dir</code> must not be concurrently modified by untrusted
+principals during materialization. <code>MaterializationSymlinkGuard</code> blocks all
+pre-existing symlinks/junctions (using component-wise <code>O_NOFOLLOW |
+O_DIRECTORY</code> <code>dir_fd</code> traversal on POSIX where supported) and verifies
+post-publish containment.</p>
+<p>Execution steps:</p>
+<ol>
+<li><strong>Validate inputs upfront</strong>:</li>
+<li>Validate <code>link_mode in ("auto", "copy", "reflink", "hardlink")</code>,
+     <code>type(overwrite) is bool</code>, and (<code>cache is None or root_uri is not None</code>,
+     else <code>ValueError</code>).</li>
+<li>If <code>link_mode == "hardlink"</code> and <code>cache is not None</code> and
+     <code>cache.config.verify_on_hit != "sha256"</code>: raise <code>CacheError</code>.</li>
+<li>Resolve <code>selected_paths</code>: <code>sorted(commit.files.keys())</code> if <code>paths is None</code>,
+     else sorted deduplicated normalized paths verified present in
+     <code>commit.files</code> (else <code>CommitFileNotFoundError</code>).</li>
+<li><code>dest_root = MaterializationSymlinkGuard.check_dest_root(dest_dir)</code>.</li>
+<li><strong>Pre-flight containment &amp; <code>overwrite=False</code> check</strong>:</li>
+<li>For every <code>rel_path</code> in <code>selected_paths</code>: call
+     <code>target = MaterializationSymlinkGuard.check_target(dest_root, rel_path)</code>;
+     if <code>not overwrite and os.path.lexists(target)</code>: raise <code>FileExistsError</code>.</li>
+<li><strong>Materialize each file</strong> (tracking <code>cache_hits = 0</code>, <code>cache_misses = 0</code>):</li>
+<li>Create parent dirs under <code>dest_root</code>, re-checking
+     <code>MaterializationSymlinkGuard.check_target(dest_root, rel_path)</code>.</li>
+<li>If <code>cache is not None</code>:<ul>
+<li>Try up to <strong>2 attempts</strong> on non-<code>StorageError</code> <code>FileNotFoundError</code>
+   (handles concurrent cross-process <code>evict()</code> removing <code>cached_path</code>
+   before staging):</li>
+<li><code>cached_path, hit = cache.get_or_fetch_blob(blob_store, root_uri,
+      entry.hash, entry.size)</code></li>
+<li><code>copy_or_reflink(cached_path, target, mode=link_mode,
+      overwrite=overwrite)</code></li>
+<li>On success: <code>cache_hits += int(hit)</code>, <code>cache_misses += int(not hit)</code>.</li>
+<li>Explicit clause order (evaluated in exact sequence):</li>
+<li><code>except (IntegrityError, StorageError, CachePermissionError,
+      InvalidPathError, FileExistsError): raise</code> (never retry or swallow
+      remote <code>ObjectNotFoundError</code>, integrity, permission, symlink, or
+      no-clobber errors; explicit <code>link_mode="reflink"</code> / <code>"hardlink"</code>
+      <code>CacheError</code> also propagates).</li>
+<li><code>except FileNotFoundError:</code> retry once, then fall back to
+      <code>blob_store.download_verified(...)</code>.</li>
+<li><code>except (CacheEntryTooLargeError, OSError):</code> log <code>logger.warning</code>,
+      fall back to <code>blob_store.download_verified(entry.hash, entry.size,
+      target, overwrite=overwrite)</code>, <code>cache_misses += 1</code>.</li>
+</ul>
+</li>
+<li>If <code>cache is None</code>:<ul>
+<li>Call <code>blob_store.download_verified(entry.hash, entry.size, target,
+   overwrite=overwrite)</code>, <code>cache_misses += 1</code>.</li>
+</ul>
+</li>
+<li>Call <code>MaterializationSymlinkGuard.verify_published(dest_root, target)</code>.</li>
+<li>Return <code>MaterializeReport</code> with sorted <code>MappingProxyType</code> of paths,
+   <code>cache_hits</code>, <code>cache_misses</code>, and <code>total_bytes</code>.</li>
+</ol>
+<h3 id="localfileview-collectionsabcmappingstr-path"><code>LocalFileView</code> (<code>collections.abc.Mapping[str, Path]</code>)</h3>
+<pre><code class="language-python">class LocalFileView(Mapping[str, Path]):
+    &quot;&quot;&quot;Read-only lazy mapping of logical path -&gt; staged local Path.
+
+    Must be used as a context manager. Staged files preserve nested relative
+    paths and original extensions under a private 0o700 staging directory,
+    populated via reflink/copy from LocalCache (link_mode excludes &quot;hardlink&quot;
+    so user edits can never mutate cached files). Staging directory is removed
+    on __exit__ while persistent LocalCache entries remain warm.
+    &quot;&quot;&quot;
+
+    def __init__(
+        self,
+        commit: CommitManifest,
+        blob_store: BlobStore,
+        *,
+        cache: LocalCache | None = None,
+        root_uri: str | None = None,
+        link_mode: ViewLinkMode = &quot;auto&quot;,
+    ) -&gt; None: ...
+
+    def __enter__(self) -&gt; LocalFileView: ...
+    def __exit__(self, exc_type, exc_val, exc_tb) -&gt; None: ...
+
+    def __getitem__(self, logical_path: str) -&gt; Path: ...
+    def __iter__(self) -&gt; Iterator[str]: ...
+    def __len__(self) -&gt; int: ...
+    def __contains__(self, logical_path: object) -&gt; bool: ...
+
+    def materialize_all(self) -&gt; Mapping[str, Path]: ...
+    def materialized_paths(self) -&gt; tuple[str, ...]: ...
+</code></pre>
+<p>Contract invariants:</p>
+<ul>
+<li><strong>Strict <code>Mapping</code> conformance</strong>:</li>
+<li><code>len(view)</code> -&gt; <code>len(commit.files)</code> (zero downloads).</li>
+<li><code>iter(view)</code> / <code>view.keys()</code> -&gt; sorted logical paths (zero downloads).</li>
+<li><code>path in view</code> -&gt; returns <code>False</code> on non-<code>str</code> or invalid path, else checks
+    <code>normalize_logical_path(path) in commit.files</code> (zero downloads).</li>
+<li><code>view[logical_path]</code> -&gt; normalizes <code>logical_path</code> (mapping
+    <code>InvalidPathError</code> or non-<code>str</code> to <code>KeyError</code> so <code>view.get(bad_key)</code> and
+    <code>__contains__</code> obey <code>Mapping</code> semantics!), checks <code>commit.files</code> (else
+    <code>KeyError</code>), and on first access materializes ONLY that path via
+    <code>materialize_commit(..., paths=[norm_path], link_mode=self._link_mode)</code>
+    into the private staging dir, caching the staged <code>Path</code> for the context
+    lifetime.</li>
+<li><code>view.values()</code>, <code>view.items()</code>, <code>dict(view)</code>, and <code>view == other</code> inherit
+    standard <code>Mapping</code> behavior and materialize every file lazily (matching
+    <code>view.keys()</code> 1-for-1).</li>
+<li><code>view.materialized_paths()</code> returns sorted logical paths already fetched in
+    this view without triggering downloads.</li>
+<li><strong>Context lifecycle, thread-safety &amp; fork-safety</strong>:</li>
+<li>Rejects <code>link_mode="hardlink"</code> with <code>ValueError</code> (<code>ViewLinkMode</code> allows
+    only <code>"auto"</code>, <code>"copy"</code>, <code>"reflink"</code>).</li>
+<li>Rejects <code>cache is not None and root_uri is None</code> with <code>ValueError</code>.</li>
+<li>Accessing <code>view[...]</code> or <code>materialize_all()</code> before <code>__enter__()</code> or after
+    <code>__exit__()</code> raises <code>RuntimeError</code>. Re-entering raises <code>RuntimeError</code>.</li>
+<li><code>__enter__()</code> creates a private <code>0o700</code> staging dir via
+    <code>tempfile.mkdtemp(prefix="kirin-view-")</code> and registers the active view in a
+    weak-reference set. An <code>os.register_at_fork(after_in_child=...)</code> hook on
+    POSIX re-initializes the registry's <code>threading.Lock</code> in the child (without
+    acquiring the parent's lock) and marks all inherited views inactive (so a
+    forked child never deadlocks or runs <code>shutil.rmtree</code> on the parent's active
+    staging dir).</li>
+<li><code>__exit__()</code> removes the staging dir via <code>shutil.rmtree</code> (logging warning
+    rather than masking body exceptions). Empty commits return an active empty
+    <code>LocalFileView</code> (<code>len(view) == 0</code>).</li>
+<li>Per-view <code>threading.Lock</code> serializes concurrent <code>view[same_path]</code> lookups.</li>
+</ul>
+<h2 id="error-handling">Error Handling</h2>
+<p>Cache-layer exceptions added to <code>kirin.exceptions</code> (inheriting from
+<code>KirinError</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Kirin Exception</th>
+<th>Parent Class(es)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Invalid <code>KIRIN_CACHE_DIR</code> / <code>XDG_CACHE_HOME</code> / <code>LOCALAPPDATA</code>, unsupported explicit <code>link_mode="reflink"</code> or <code>"hardlink"</code>, <code>link_mode="hardlink"</code> with <code>verify_on_hit!="sha256"</code>, <code>.evict.lock</code> timeout in <code>clear()</code></td>
+<td><code>CacheError</code></td>
+<td><code>KirinError</code></td>
+</tr>
+<tr>
+<td>Existing <code>&lt;cache_root&gt;</code> owned by another UID, POSIX mode has group/other bits (<code>&amp; 0o077 != 0</code>), or symlink/junction detected at or inside <code>&lt;cache_root&gt;</code></td>
+<td><code>CachePermissionError</code></td>
+<td><code>CacheError</code></td>
+</tr>
+<tr>
+<td>Requested blob exceeds configured <code>CacheConfig.max_bytes</code></td>
+<td><code>CacheEntryTooLargeError</code></td>
+<td><code>CacheError</code></td>
+</tr>
+</tbody>
+</table>
+<p>Exception propagation rules (explicit <code>isinstance</code> order):</p>
+<ul>
+<li><code>IntegrityError</code> and <code>StorageError</code> (including <code>ObjectNotFoundError</code> and
+  <code>ObjectAlreadyExistsError</code>, which also subclass <code>OSError</code>) <strong>always
+  propagate</strong> and are never caught by cache-local <code>OSError</code> fallback handlers.</li>
+<li><code>CachePermissionError</code> fails loudly from <code>LocalCache.__init__()</code>,
+  <code>get_blob_path()</code>, <code>get_or_fetch_blob()</code>, <code>open_verified()</code>, and
+  <code>materialize_commit()</code>. Inside <code>CommitCache.get_commit()</code> / <code>put_commit()</code>,
+  all <code>CacheError</code> and <code>OSError</code> are logged via <code>logger.warning</code> and fall back
+  to <code>StorageBackend</code> per the <code>CommitCache</code> protocol.</li>
+</ul>
+<h2 id="edge-cases">Edge Cases</h2>
+<ul>
+<li><strong>Concurrent multi-process cache fill + eviction race</strong>: Two processes fill
+  blob <code>H</code> concurrently via distinct <code>.kirin-tmp-&lt;uuid4_hex&gt;</code> files and
+  converge via <code>os.replace()</code>. If another process evicts <code>cached_path</code> right
+  before <code>open_verified()</code> / <code>materialize_commit()</code> reads it, the caller
+  retries once on <code>FileNotFoundError</code> and falls back to <code>BlobStore</code> on a second
+  miss.</li>
+<li><strong>Multi-hour slow download during eviction</strong>: Active temp paths held by the
+  current process are exempted from stale-temp cleanup, and long downloads
+  refresh temp <code>mtime</code> every ~60s so another process's <code>evict()</code> does not treat
+  an active transfer as stale.</li>
+<li><strong>Blob larger than <code>CacheConfig.max_bytes</code></strong>: <code>get_or_fetch_blob()</code> raises
+  <code>CacheEntryTooLargeError</code>; <code>open_verified_blob()</code>, <code>materialize_commit()</code>,
+  and <code>LocalFileView</code> fall back cleanly to verified <code>BlobStore</code> streaming.</li>
+<li><strong>Manifest larger than <code>CacheConfig.max_manifest_bytes</code></strong>: <code>put_commit()</code>
+  skips caching; <code>get_commit()</code> unlinks any oversize cached manifest and
+  returns <code>None</code>.</li>
+<li><strong>In-place user edits</strong>: Default <code>link_mode="auto"</code> stages every file via
+  CoW reflink or copy into a fresh sibling temp path before atomic publish,
+  keeping cached blobs isolated from user edits and protecting against
+  hardlink-inode poisoning even if a destination previously held a hardlink.</li>
+<li><strong>Windows open-file eviction &amp; reparse points</strong>: <code>evict()</code> skips busy files
+  on <code>PermissionError</code>; component walks reject both <code>os.path.islink()</code> and
+  <code>os.path.isjunction()</code>, and temp/lock files use <code>FILE_FLAG_OPEN_REPARSE_POINT</code>.</li>
+<li><strong>Process <code>fork()</code> with active <code>LocalCache</code> or <code>LocalFileView</code></strong>:
+  <code>os.register_at_fork(after_in_child=...)</code> re-initializes the eviction lock
+  registry and marks inherited <code>LocalFileView</code> instances inactive in the child.</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong><code>kirin.storage</code></strong>: <code>CommitManifest</code>, <code>FileEntry</code>, <code>COMMIT_MAX_BYTES</code>,
+  <code>parse_commit_manifest</code>, <code>validate_dataset_name</code>, <code>validate_sha256</code>,
+  <code>normalize_logical_path</code>, <code>kirin.exceptions.*</code>.</li>
+<li><strong><code>kirin.engine</code></strong>: <code>BlobStore</code>, <code>CommitCache</code>.</li>
+<li><strong><code>loguru</code></strong>: Structured logging of cache hits/misses, self-healing warnings
+  (escaped with <code>{!r}</code>), and eviction summaries.</li>
+<li><strong>Python standard library</strong>: <code>collections.abc</code>, <code>contextlib</code>, <code>ctypes</code>
+  (macOS <code>clonefile</code> / Windows <code>CreateFileW</code> &amp; <code>LockFileEx</code>), <code>dataclasses</code>,
+  <code>fcntl</code> (Linux <code>FICLONE</code> / POSIX <code>flock</code>), <code>hashlib</code>, <code>msvcrt</code>, <code>os</code>,
+  <code>pathlib</code>, <code>shutil</code>, <code>stat</code>, <code>sys</code>, <code>tempfile</code>, <code>threading</code>, <code>time</code>, <code>types</code>,
+  <code>typing</code>, <code>uuid</code>, <code>weakref</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+<li><a href="../../storage-backend/LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../../commit-engine/LLD/">Commit Engine &amp; Concurrency LLD</a></li>
+<li><a href="../cache-storage-EARS/">Cache Storage EARS</a></li>
+<li><a href="../cache-eviction-EARS/">Cache Eviction EARS</a></li>
+<li><a href="../materialization-EARS/">Materialization EARS</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

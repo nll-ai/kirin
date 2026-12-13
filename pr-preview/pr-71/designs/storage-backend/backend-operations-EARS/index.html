@@ -1,0 +1,754 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Backend Operations - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#backend-operations-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Backend Operations - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#protocol-module-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol &amp; Module Boundaries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#uri-resolution-credential-safety" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        URI Resolution &amp; Credential Safety
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reads-streaming-local-symlink-containment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reads, Streaming &amp; Local Symlink Containment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#listing-deletion-error-translation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listing, Deletion &amp; Error Translation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="backend-operations-ears">Backend Operations - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="protocol-module-boundaries">Protocol &amp; Module Boundaries</h2>
+<ul>
+<li>[x] <strong>STOR-OPS-001</strong>: The system shall expose <code>StorageBackend</code> as a
+  <code>@runtime_checkable</code> <code>typing.Protocol</code> in <code>kirin.storage.backend</code>.</li>
+<li>[x] <strong>STOR-OPS-002</strong>: The system shall import <code>obstore</code> exclusively inside
+  <code>kirin.storage.obstore_backend</code> and in no other module of <code>kirin</code>.</li>
+<li>[x] <strong>STOR-OPS-003</strong>: The system shall omit any unconditional overwrite
+  method from <code>StorageBackend</code>, permitting writes solely through
+  <code>put_if_absent</code> and <code>put_if_match</code>.</li>
+<li>[x] <strong>STOR-OPS-004</strong>: The system shall validate every <code>key</code> via
+  <code>validate_storage_key</code> and every <code>prefix</code> via <code>validate_storage_prefix</code>
+  before any <code>StorageBackend</code> method accesses the underlying store.</li>
+<li>[x] <strong>STOR-OPS-005</strong>: If <code>ObjectVersion</code> is constructed with an empty string
+  <code>""</code> for <code>e_tag</code> or <code>version</code>, then the system shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>STOR-OPS-006</strong>: When <code>from_obstore_meta</code> or <code>from_obstore_put_result</code>
+  converts <code>obstore</code> dictionaries, the system shall return frozen <code>ObjectInfo</code>
+  or <code>ObjectVersion</code> dataclasses, normalize empty-string <code>e_tag</code> or <code>version</code>
+  values to <code>None</code>, and normalize naive <code>last_modified</code> timestamps to UTC.</li>
+</ul>
+<h2 id="uri-resolution-credential-safety">URI Resolution &amp; Credential Safety</h2>
+<ul>
+<li>[x] <strong>STOR-OPS-010</strong>: When <code>resolve_backend</code> receives an existing
+  <code>StorageBackend</code> with empty <code>storage_options</code>, the system shall return that
+  backend instance unchanged.</li>
+<li>[x] <strong>STOR-OPS-011</strong>: If <code>resolve_backend</code> receives non-empty
+  <code>storage_options</code> alongside an existing <code>StorageBackend</code>, an existing
+  <code>obstore</code> store, a local path, a <code>file://</code> URI, or a <code>memory://</code> URI, then
+  the system shall raise <code>StorageConfigError</code>.</li>
+<li>[x] <strong>STOR-OPS-012</strong>: When <code>resolve_backend</code> receives a <code>Path</code> or a <code>str</code>
+  without a <code>^[A-Za-z][A-Za-z0-9+.-]*://</code> scheme prefix, the system shall
+  expand <code>~</code>, canonicalize via <code>.resolve()</code>, and construct a <code>LocalStore</code> with
+  <code>mkdir=True</code> and <code>automatic_cleanup=False</code>.</li>
+<li>[x] <strong>STOR-OPS-013</strong>: When <code>resolve_backend</code> receives a <code>file://</code> URI with an
+  empty or <code>localhost</code> host and no query, fragment, NUL byte, or control
+  characters, the system shall decode and canonicalize the path and construct a
+  <code>LocalStore</code> with <code>mkdir=True</code> and <code>automatic_cleanup=False</code>.</li>
+<li>[x] <strong>STOR-OPS-014</strong>: If <code>resolve_backend</code> receives a <code>file://</code> URI with a
+  non-empty host other than <code>localhost</code>, a query string, a fragment, a NUL
+  byte, or control characters, then the system shall raise <code>InvalidPathError</code>.</li>
+<li>[x] <strong>STOR-OPS-015</strong>: When <code>resolve_backend</code> receives <code>memory://</code> or
+  <code>memory:///...</code>, the system shall construct an isolated <code>MemoryStore</code> whose
+  <code>root_uri</code> is <code>memory://id-&lt;uuid4_hex&gt;</code>.</li>
+<li>[x] <strong>STOR-OPS-016</strong>: When <code>resolve_backend</code> wraps an injected <code>obstore</code>
+  store, the system shall derive canonical sanitized <code>root_uri</code> values using
+  <code>sanitize_uri(resolved.as_uri())</code> for <code>LocalStore</code>, a weak-key-cached
+  <code>memory://id-&lt;uuid4_hex&gt;</code> for <code>MemoryStore</code>, <code>sanitize_uri(store.url)</code> for
+  <code>HTTPStore</code>, and sanitized <code>&lt;scheme&gt;://&lt;bucket&gt;[/&lt;prefix&gt;]</code> for cloud stores.</li>
+<li>[x] <strong>STOR-OPS-017</strong>: When <code>resolve_backend</code> receives a <code>s3://</code>, <code>s3a://</code>,
+  <code>gs://</code>, <code>az://</code>, <code>azure://</code>, <code>abfs://</code>, or <code>abfss://</code> URI, the system shall
+  construct the store via <code>obstore.store.from_url</code> with default
+  <code>client_options</code> timeouts <code>connect_timeout="10s"</code> and <code>timeout="60s"</code> for any
+  timeout key omitted by the caller.</li>
+<li>[x] <strong>STOR-OPS-018</strong>: If <code>resolve_backend</code> receives a cloud URI containing
+  embedded <code>userinfo</code>, a query string, or a fragment, then the system shall
+  raise <code>StorageConfigError</code>.</li>
+<li>[x] <strong>STOR-OPS-019</strong>: If <code>resolve_backend</code> receives an <code>http://</code>, <code>https://</code>,
+  or unrecognized URI scheme, then the system shall raise <code>StorageConfigError</code>.</li>
+<li>[x] <strong>STOR-OPS-020</strong>: If <code>obstore.store.from_url</code> raises
+  <code>UnknownConfigurationKeyError</code>, then the system shall raise
+  <code>StorageConfigError</code>.</li>
+<li>[x] <strong>STOR-OPS-021</strong>: Where <code>allow_invalid_certificates=True</code> or
+  <code>allow_http=True</code> is present in <code>storage_options</code> or nested <code>client_options</code>,
+  the system shall emit a <code>loguru</code> warning naming only the flag and sanitized
+  <code>root_uri</code>.</li>
+<li>[x] <strong>STOR-OPS-022</strong>: The system shall discard <code>storage_options</code> after
+  constructing <code>ObstoreBackend</code>, shall never log <code>storage_options</code> values or
+  raw credentials in any <code>loguru</code> record, and shall format
+  <code>ObstoreBackend.__repr__</code> as <code>ObstoreBackend(root_uri=&lt;sanitized_root_uri&gt;)</code>.</li>
+<li>
+<p>[x] <strong>STOR-OPS-023</strong>: When <code>ObstoreBackend</code> or <code>resolve_backend</code> translates
+  an <code>obstore</code> or OS exception into <code>StorageError</code>, the system shall scrub URL
+  <code>userinfo</code>, query strings, <code>Authorization:</code> headers, <code>Bearer</code> tokens, and
+  signature or key parameters via <code>scrub_error_text</code> and raise with <code>from None</code>.</p>
+</li>
+<li>
+<p>[x] <strong>STOR-OPS-024</strong>: When <code>sanitize_uri(uri)</code> sanitizes a URI string, the
+  system shall strip <code>userinfo</code>, <code>query</code>, and <code>fragment</code>, and strip trailing
+  <code>/</code> characters while preserving <code>file:///</code> and <code>memory://</code>.</p>
+</li>
+</ul>
+<h2 id="reads-streaming-local-symlink-containment">Reads, Streaming &amp; Local Symlink Containment</h2>
+<ul>
+<li>[x] <strong>STOR-OPS-030</strong>: If <code>ObstoreBackend.head</code>, <code>get_bytes</code>, <code>get_stream</code>, or
+  <code>open_reader</code> targets a missing key, then the system shall raise
+  <code>ObjectNotFoundError</code>.</li>
+<li>[x] <strong>STOR-OPS-031</strong>: When <code>ObstoreBackend.exists</code> is called, the system
+  shall return <code>True</code> if the key exists and <code>False</code> if the key is absent.</li>
+<li>[x] <strong>STOR-OPS-032</strong>: If <code>ObstoreBackend.get_bytes</code> is called with
+  <code>max_bytes &lt; 1</code> or non-integer <code>max_bytes</code> (when not <code>None</code>), then the system
+  shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>STOR-OPS-033</strong>: If <code>ObstoreBackend.get_bytes</code> is called with
+  <code>max_bytes</code> and either <code>info.size</code> or streamed bytes exceed <code>max_bytes</code>, then
+  the system shall raise <code>PayloadTooLargeError</code>.</li>
+<li>[x] <strong>STOR-OPS-034</strong>: If <code>ObstoreBackend.get_stream</code> is called with
+  <code>chunk_size</code> outside <code>[1, MAX_CHUNK_SIZE]</code>, then the system shall raise
+  <code>ValueError</code>.</li>
+<li>[x] <strong>STOR-OPS-035</strong>: When <code>ObstoreBackend.get_stream</code> is called with a valid
+  key and <code>chunk_size</code>, the system shall yield plain Python <code>bytes</code> chunks
+  inside a context manager without buffering the entire object in memory
+  (treating <code>chunk_size</code> as a minimum chunk hint where yielded chunks may
+  exceed <code>chunk_size</code>).</li>
+<li>[x] <strong>STOR-OPS-036</strong>: If <code>ObstoreBackend.open_reader</code> is called with
+  <code>buffer_size</code> outside <code>[1, MAX_CHUNK_SIZE]</code> or negative <code>size</code>, then the
+  system shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>STOR-OPS-037</strong>: When <code>ObstoreBackend.open_reader</code> is called with valid
+  parameters, the system shall return a context-managed <code>io.BufferedReader</code>
+  wrapping <code>ObstoreStreamReader(io.RawIOBase)</code> whose <code>writable()</code> returns
+  <code>False</code>, whose reads return plain <code>bytes</code>, and whose open and read errors are
+  translated through <code>ObstoreBackend</code>.</li>
+<li>[x] <strong>STOR-OPS-038</strong>: When <code>ObstoreBackend.open_reader</code> is called with an
+  explicit <code>size</code> larger than the stored object, the system shall raise
+  <code>StorageError</code> at read time.</li>
+<li>[x] <strong>STOR-OPS-039</strong>: When <code>ObstoreBackend.open_reader</code> is called with an
+  explicit <code>size</code> smaller than the stored object, the system shall truncate
+  reads at <code>size</code> bytes.</li>
+<li>[x] <strong>STOR-OPS-040</strong>: The system shall not perform whole-blob SHA-256
+  verification inside <code>ObstoreBackend.open_reader</code>.</li>
+<li>[x] <strong>STOR-OPS-041</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>, the system
+  shall verify <code>resolved_root</code> is a real directory, walk path components from
+  <code>resolved_root</code> downward before every operation, and raise <code>InvalidPathError</code>
+  if any component is a symlink or resolves outside <code>resolved_root</code>.</li>
+<li>[x] <strong>STOR-OPS-042</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>, if any
+  entry returned by <code>list_prefix</code> or <code>list_with_delimiter</code> traverses a symlink
+  outside <code>resolved_root</code>, then the system shall raise <code>InvalidPathError</code>.</li>
+</ul>
+<h2 id="listing-deletion-error-translation">Listing, Deletion &amp; Error Translation</h2>
+<ul>
+<li>[x] <strong>STOR-OPS-050</strong>: When <code>list_prefix</code> or <code>list_with_delimiter</code> is called
+  with a non-empty prefix, the system shall match whole path-segment boundaries
+  only so <code>"datasets/sales"</code> matches <code>"datasets/sales/..."</code> and never
+  <code>"datasets/sales_2025/..."</code>.</li>
+<li>[x] <strong>STOR-OPS-051</strong>: The system shall exclude from every <code>list_prefix</code> and
+  <code>list_with_delimiter</code> result any entry whose first path segment after
+  <code>rstrip(". ").casefold()</code> is in <code>{".kirin-locks", ".kirin-probe"}</code>.</li>
+<li>[x] <strong>STOR-OPS-052</strong>: If a backend failure occurs mid-iteration during
+  <code>list_prefix</code> or during <code>list_with_delimiter</code>, then the system shall raise
+  <code>StorageError</code> rather than returning a truncated listing.</li>
+<li>[x] <strong>STOR-OPS-053</strong>: When <code>delete</code> is called on a missing key with
+  <code>missing_ok=True</code>, the system shall succeed without raising an exception.</li>
+<li>[x] <strong>STOR-OPS-054</strong>: If <code>delete</code> is called on a missing key with
+  <code>missing_ok=False</code>, then the system shall raise <code>ObjectNotFoundError</code>.</li>
+<li>[x] <strong>STOR-OPS-055</strong>: When <code>delete_many</code> is called with keys, the system
+  shall validate all keys upfront before deleting any object and chunk bulk
+  <code>obstore.delete</code> requests to at most <code>1000</code> keys per batch.</li>
+<li>[x] <strong>STOR-OPS-056</strong>: If a bulk <code>delete_many</code> batch raises <code>FileNotFoundError</code>
+  while <code>missing_ok=True</code>, then the system shall fall back to per-key deletes
+  ignoring only <code>FileNotFoundError</code> and propagating auth or I/O errors
+  immediately.</li>
+<li>[x] <strong>STOR-OPS-057</strong>: If <code>obstore</code> raises <code>UnauthenticatedError</code>,
+  <code>PermissionDeniedError</code>, or local <code>PermissionError</code>, then the system shall
+  raise <code>StorageAuthError</code>.</li>
+<li>[x] <strong>STOR-OPS-058</strong>: If <code>obstore</code> raises <code>NotSupportedError</code> or a
+  non-<code>LocalStore</code> raises <code>NotImplementedError</code>, then the system shall raise
+  <code>StorageNotSupportedError</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

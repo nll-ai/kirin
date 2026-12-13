@@ -1,0 +1,771 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Catalog & Dataset API - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#catalog-dataset-api-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Catalog &amp; Dataset API - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-input-normalization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration &amp; Input Normalization
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#catalog-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Catalog Operations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dataset-state-machine-commits-checkout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dataset State Machine, Commits &amp; Checkout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="catalog-dataset-api-ears">Catalog &amp; Dataset API - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="configuration-input-normalization">Configuration &amp; Input Normalization</h2>
+<ul>
+<li>[x] <strong>API-CAT-001</strong>: When <code>resolve_cache(None, root_uri)</code> is called, the
+  system shall return <code>LocalCache(CacheConfig())</code> if
+  <code>default_cache_enabled(root_uri)</code> is <code>True</code> and <code>None</code> otherwise.</li>
+<li>[x] <strong>API-CAT-002</strong>: When <code>resolve_cache(True, root_uri)</code> is called, the
+  system shall return <code>LocalCache(CacheConfig())</code> regardless of
+  <code>default_cache_enabled(root_uri)</code>.</li>
+<li>[x] <strong>API-CAT-040</strong>: When <code>resolve_cache(False, root_uri)</code> is called, the
+  system shall return <code>None</code>.</li>
+<li>[x] <strong>API-CAT-041</strong>: When <code>resolve_cache(config, root_uri)</code> receives a
+  <code>CacheConfig</code> instance, the system shall return <code>LocalCache(config)</code>.</li>
+<li>[x] <strong>API-CAT-042</strong>: When <code>resolve_cache(cache, root_uri)</code> receives an
+  existing <code>LocalCache</code> instance, the system shall return that instance
+  unchanged.</li>
+<li>[x] <strong>API-CAT-003</strong>: If <code>resolve_cache</code> receives any type other than <code>None</code>,
+  <code>bool</code> (<code>type(cache) is bool</code>), <code>CacheConfig</code>, or <code>LocalCache</code> (including
+  non-<code>bool</code> integers), then the system shall raise <code>TypeError</code>.</li>
+<li>[x] <strong>API-CAT-004</strong>: If <code>normalize_add_files</code> receives a bare <code>str</code> or
+  <code>bytes</code>, a non-<code>str</code> mapping key, an <code>io.TextIOBase</code> text-mode stream, or an
+  unsupported object (such as a scikit-learn model or matplotlib/plotly figure),
+  then the system shall raise <code>TypeError</code>.</li>
+<li>[x] <strong>API-CAT-044</strong>: When <code>normalize_add_files</code> receives <code>None</code> or an empty
+  mapping or sequence, the system shall return <code>()</code>.</li>
+<li>[x] <strong>API-CAT-005</strong>: When <code>normalize_add_files</code> receives a non-empty
+  <code>Mapping[str, FileSource]</code>, the system shall convert <code>str</code> values to
+  <code>Path(value)</code> (always a local filesystem path, never raw text) and preserve
+  <code>Path</code>, <code>bytes</code>, and readable binary streams (<code>isinstance(v, io.IOBase)</code> with
+  callable <code>read</code>, or duck-typed readable streams not subclassing
+  <code>io.TextIOBase</code>; a custom stream yielding <code>str</code> fails later in
+  <code>BlobStore.put_blob</code> with <code>TypeError</code>) as <code>FileAddition</code> entries.</li>
+<li>[x] <strong>API-CAT-006</strong>: When <code>normalize_add_files</code> receives a <code>Sequence[Path |
+  str | FileAddition]</code>, the system shall pass <code>FileAddition</code> items through
+  (applying the same non-<code>TextIOBase</code> source check) and map <code>Path</code> or <code>str</code>
+  items to logical path <code>Path(item).name</code>, raising <code>InvalidPathError</code> on empty
+  <code>.name</code>.</li>
+</ul>
+<h2 id="catalog-operations"><code>Catalog</code> Operations</h2>
+<ul>
+<li>[x] <strong>API-CAT-010</strong>: The system shall accept cloud configuration on
+  <code>Catalog.__init__</code> and <code>Dataset.__init__</code> solely through <code>root</code> +
+  <code>storage_options</code> (exposing zero provider-specific auth keyword arguments
+  such as <code>aws_profile</code>, <code>gcs_token</code>, <code>gcs_project</code>, or <code>azure_account_key</code>),
+  shall forward <code>chunk_size</code> and <code>max_manifest_bytes</code> to <code>BlobStore</code> and
+  <code>CommitEngine</code>, and shall never retain <code>storage_options</code> on <code>Catalog</code> or
+  <code>Dataset</code>.</li>
+<li>[x] <strong>API-CAT-011</strong>: When <code>Catalog</code> is constructed, the system shall delegate
+  backend creation to <code>resolve_backend</code>, expose sanitized <code>root_uri</code>, trusted
+  <code>backend</code>, and <code>cache</code> as read-only properties, and format <code>Catalog.__repr__</code>
+  as <code>Catalog(root_uri=&lt;sanitized_root_uri&gt;)</code>.</li>
+<li>[x] <strong>API-CAT-012</strong>: When <code>Catalog.datasets()</code>, <code>len(catalog)</code>,
+  <code>has_dataset(name)</code>, or <code>name in catalog</code> is called, the system shall return
+  sorted existing dataset names, their count, validated membership
+  (<code>InvalidPathError</code>/<code>TypeError</code> on invalid name in <code>has_dataset</code>), and
+  exception-free <code>False</code> for non-<code>str</code> or invalid names in <code>__contains__</code>.</li>
+<li>[x] <strong>API-CAT-013</strong>: When <code>Catalog.create_dataset(name, description="",
+  exist_ok=False)</code> succeeds, the system shall create <code>head.json</code> via
+  <code>CommitEngine.create_dataset</code> and return an attached <code>Dataset</code> constructed
+  via <code>Dataset.from_components</code> sharing the catalog's engine and cache with
+  <code>_head_loaded = True</code> and <code>_observed_head</code> set to the created or existing
+  <code>HeadManifest</code>.</li>
+<li>[x] <strong>API-CAT-014</strong>: If <code>Catalog.create_dataset</code> runs with <code>exist_ok=False</code>
+  on an existing dataset, then the system shall raise
+  <code>DatasetAlreadyExistsError</code>.</li>
+<li>[x] <strong>API-CAT-043</strong>: If <code>Catalog.create_dataset</code> hits a concurrent-delete
+  race under <code>exist_ok=True</code>, then the system shall raise
+  <code>ConcurrentCommitError</code>.</li>
+<li>[x] <strong>API-CAT-015</strong>: When <code>Catalog.get_dataset(name,
+  create_if_missing=False)</code> runs, the system shall read <code>head.json</code> without
+  writing, raise <code>DatasetNotFoundError</code> if absent, and otherwise return an
+  attached <code>Dataset</code> sharing the catalog's engine and cache with
+  <code>_head_loaded = True</code> and <code>_observed_head</code> set to the observed <code>HeadManifest</code>.</li>
+<li>[x] <strong>API-CAT-016</strong>: When <code>Catalog.get_dataset(name,
+  create_if_missing=True)</code> runs, the system shall delegate to
+  <code>Catalog.create_dataset(name, exist_ok=True)</code>.</li>
+<li>[x] <strong>API-CAT-017</strong>: When <code>Catalog.delete_dataset(name, missing_ok=False)</code> or
+  <code>Catalog.verify_cas()</code> is called, the system shall delegate to
+  <code>CommitEngine.delete_dataset</code> and <code>verify_cas_support(self.backend)</code>.</li>
+<li>[x] <strong>API-CAT-018</strong>: When <code>Catalog.gc(...)</code> is called, the system shall
+  delegate to <code>GarbageCollector.collect</code> (defaulting to
+  <code>older_than=timedelta(hours=24)</code>, <code>dry_run=True</code>,
+  <code>delete_orphan_commits=True</code>, raising <code>ConcurrentCommitError</code> on Step-6
+  pre-delete head mutation), and <code>Dataset</code> shall expose no <code>gc()</code> method.</li>
+</ul>
+<h2 id="dataset-state-machine-commits-checkout"><code>Dataset</code> State Machine, Commits &amp; Checkout</h2>
+<ul>
+<li>[x] <strong>API-CAT-020</strong>: When standalone <code>Dataset(root, name, ...)</code> is
+  constructed, the system shall validate <code>name</code> via <code>validate_dataset_name</code>,
+  perform zero repository writes (a missing local root dir may be created per
+  <code>LocalStore(mkdir=True)</code>), start attached (<code>is_detached == False</code>,
+  <code>_head_loaded == False</code>), expose sanitized <code>root_uri</code>, and format
+  side-effect-free <code>Dataset.__repr__</code> as
+  <code>Dataset(name=&lt;name!r&gt;, root_uri=&lt;root_uri!r&gt;, detached=&lt;is_detached&gt;)</code> with
+  zero I/O.</li>
+<li>[x] <strong>API-CAT-021</strong>: When <code>Dataset.from_components(name, engine, cache=...,
+  initial_head=...)</code> is called, the system shall validate <code>name</code> via
+  <code>validate_dataset_name</code>, share <code>engine</code> and <code>cache</code>, and set <code>_head_loaded =
+  True</code> and <code>_observed_head = initial_head</code> when <code>initial_head is not UNSET</code>.</li>
+<li>[x] <strong>API-CAT-022</strong>: When <code>Dataset.exists()</code> or <code>Dataset.description</code> is
+  accessed, <code>exists()</code> shall delegate to <code>engine.dataset_exists(self.name)</code> and
+  <code>description</code> shall lazily call <code>refresh()</code> once if <code>not _head_loaded</code> and
+  return <code>_observed_head.description</code> when present or <code>""</code> when absent.</li>
+<li>[x] <strong>API-CAT-023</strong>: While <code>Dataset.is_detached</code> is <code>False</code> and
+  <code>_head_loaded</code> is <code>False</code>, reading <code>Dataset.current_commit</code> shall call
+  <code>refresh()</code> once before resolving the active commit.</li>
+<li>[x] <strong>API-CAT-024</strong>: While <code>Dataset.is_detached</code> is <code>False</code> and
+  <code>_observed_head</code> is non-<code>None</code> with <code>_observed_head.head</code> non-<code>None</code>, reading
+  <code>Dataset.current_commit</code> shall lazily load <code>_active_commit</code> via
+  <code>engine.get_commit</code> whenever <code>_active_commit</code> is <code>None</code> or has a mismatched
+  hash, translating a missing live <code>head.head</code> manifest to
+  <code>CorruptManifestError</code>.</li>
+<li>[x] <strong>API-CAT-025</strong>: When <code>Dataset.refresh()</code> runs, the system shall read
+  fresh <code>head.json</code>, set <code>_head_loaded = True</code>, set <code>_observed_head = None</code>
+  (and <code>_active_commit = None</code> when attached) if absent, update <code>_observed_head</code>
+  and attached <code>_active_commit</code> if present (translating a missing live
+  <code>head.head</code> manifest to <code>CorruptManifestError</code>), and keep the pinned commit
+  unchanged when detached.</li>
+<li>[x] <strong>API-CAT-026</strong>: When <code>Dataset.latest_commit()</code> runs, the system shall
+  read fresh <code>head.json</code> without mutating <code>_is_detached</code>, <code>_head_loaded</code>,
+  <code>_observed_head</code>, or <code>_active_commit</code>, returning the latest <code>Commit</code> or
+  <code>None</code> if absent or empty (translating a missing live <code>head.head</code> manifest to
+  <code>CorruptManifestError</code>).</li>
+<li>[x] <strong>API-CAT-027</strong>: While <code>Dataset.is_detached</code> is <code>True</code>, calling
+  <code>Dataset.commit()</code> or <code>Dataset.update_description()</code> shall immediately raise
+  <code>DetachedHeadError</code> before any validation or storage I/O.</li>
+<li>[x] <strong>API-CAT-028</strong>: While <code>Dataset.is_detached</code> is <code>False</code>, calling
+  <code>Dataset.update_description(description)</code> shall delegate to
+  <code>CommitEngine.update_description</code> (propagating <code>DatasetNotFoundError</code>,
+  <code>ConcurrentCommitError</code>, and <code>PayloadTooLargeError</code>), set <code>_head_loaded =
+  True</code> and <code>_observed_head = new_head</code>, and clear <code>_active_commit</code> if its hash
+  differs from <code>new_head.head</code>.</li>
+<li>[x] <strong>API-CAT-029</strong>: While <code>Dataset.is_detached</code> is <code>False</code>, calling
+  <code>Dataset.commit(...)</code> shall pass the caller's explicit <code>expected_parent</code>
+  verbatim when <code>expected_parent is not UNSET</code>, pass <code>_observed_head.head</code> when
+  <code>expected_parent is UNSET</code> and <code>_head_loaded</code> is <code>True</code> with
+  <code>_observed_head is not None</code>, and otherwise pass <code>UNSET</code> (implicitly creating
+  <code>head.json</code> via <code>put_if_absent</code> on a brand-new standalone dataset).</li>
+<li>[x] <strong>API-CAT-030</strong>: When <code>Dataset.commit(...)</code> succeeds (whether
+  <code>skipped=False</code> or <code>skipped=True</code>), the system shall set <code>_head_loaded =
+  True</code>, <code>_observed_head = result.head</code>, and <code>_active_commit =
+  Commit.from_manifest(result.manifest, ...)</code> and return <code>result</code>.</li>
+<li>[x] <strong>API-CAT-031</strong>: If <code>Dataset.commit(...)</code> encounters a concurrent remote
+  head advance or concurrent initial-dataset creation, an empty change set, a
+  missing <code>remove_files</code> path, duplicate basenames or invalid logical paths, or
+  an oversized manifest, then the system shall propagate
+  <code>ConcurrentCommitError</code>, <code>EmptyCommitError</code>, <code>CommitFileNotFoundError</code>,
+  <code>InvalidPathError</code>, or <code>PayloadTooLargeError</code> respectively.</li>
+<li>[x] <strong>API-CAT-032</strong>: When <code>Dataset.checkout(None)</code> is called, the system
+  shall read <code>head.json</code> (<code>DatasetNotFoundError</code> if absent) and load the latest
+  <code>Commit</code> (<code>CorruptManifestError</code> if live <code>head.head</code> manifest is missing)
+  before mutating instance state, and only on success set <code>_is_detached =
+  False</code>, <code>_head_loaded = True</code>, <code>_observed_head</code>, and <code>_active_commit</code>.</li>
+<li>[x] <strong>API-CAT-033</strong>: When <code>Dataset.checkout(commit_ref)</code> is called with a
+  non-<code>None</code> ref, the system shall resolve and load the verified <code>Commit</code>
+  (<code>ValueError</code>, <code>CommitNotFoundError</code>, or <code>AmbiguousCommitError</code> on failure),
+  enter detached mode (<code>is_detached == True</code>) pinned to that commit even if it
+  matches latest <code>HEAD</code>, and return the <code>Commit</code>.</li>
+<li>[x] <strong>API-CAT-034</strong>: When <code>Dataset.get_commit(commit_ref)</code> or
+  <code>Dataset.compare_commits(older_ref, newer_ref)</code> is called, the system shall
+  resolve full 64-char or unique 4–63-char prefixes (raising <code>ValueError</code>,
+  <code>CommitNotFoundError</code>, or <code>AmbiguousCommitError</code> on failure) and return a
+  verified <code>Commit</code> or <code>CommitDiff</code>.</li>
+<li>[x] <strong>API-CAT-035</strong>: When <code>Dataset.iter_history(start_ref=None, limit=None)</code>
+  or <code>Dataset.history(...)</code> is called, the system shall validate <code>limit</code> and
+  resolve <code>head.json</code> or <code>start_ref</code> eagerly at call time (raising
+  <code>DatasetNotFoundError</code> on absent dataset even when <code>limit=0</code>, and raising
+  <code>ValueError</code>, <code>CommitNotFoundError</code>, or <code>AmbiguousCommitError</code> on invalid
+  <code>start_ref</code>), and shall anchor at <code>self.current_commit.hash</code> when
+  <code>is_detached</code> is <code>True</code> and <code>start_ref is None</code>.</li>
+<li>[x] <strong>API-CAT-036</strong>: When <code>Dataset.find_commits(...)</code> is called, the system
+  shall pass the <code>Dataset.iter_history()</code> iterator directly into
+  <code>kirin.query.find_commits</code> without materializing the full history beforehand.</li>
+<li>[x] <strong>API-CAT-037</strong>: While <code>Dataset.current_commit</code> is non-<code>None</code>, <code>files</code>,
+  <code>list_files()</code>, <code>has_file()</code>, <code>get_file()</code>, <code>read_bytes()</code>, <code>read_text()</code>,
+  <code>open_file()</code>, <code>download_file()</code>, <code>materialize()</code>, and <code>local_files()</code> shall
+  delegate directly to <code>Dataset.current_commit</code>.</li>
+<li>[x] <strong>API-CAT-038</strong>: While <code>Dataset.current_commit</code> is <code>None</code>, <code>files</code> shall
+  return empty <code>MappingProxyType</code>, <code>list_files()</code> shall return <code>[]</code>,
+  <code>has_file()</code> shall return <code>False</code>, <code>get_file()</code> shall return <code>None</code>, file
+  read/open/download helpers shall normalize the path and raise
+  <code>CommitFileNotFoundError</code>, and <code>materialize()</code> and <code>local_files()</code> shall
+  raise <code>CommitNotFoundError(self.name, "HEAD")</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Python Library API LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

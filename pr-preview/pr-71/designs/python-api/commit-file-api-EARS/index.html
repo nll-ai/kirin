@@ -1,0 +1,682 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Commit & File API - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#commit-file-api-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Commit &amp; File API - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#file-immutability-equality-reads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File Immutability, Equality &amp; Reads
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#filedownload_to-containment-caching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File.download_to Containment &amp; Caching
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commit-facade-delegation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit Facade &amp; Delegation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="commit-file-api-ears">Commit &amp; File API - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="file-immutability-equality-reads"><code>File</code> Immutability, Equality &amp; Reads</h2>
+<ul>
+<li>[x] <strong>API-FILE-001</strong>: The system shall expose <code>File</code> as an immutable facade
+  with read-only properties <code>path</code>, <code>name</code> (<code>PurePosixPath(path).name</code>),
+  <code>hash</code>, <code>short_hash</code> (<code>hash[:8]</code>), <code>size</code>, <code>content_type</code>, and deeply frozen
+  <code>metadata</code>, with <code>__eq__</code> comparing <code>(path, hash, size, content_type,
+  dumps_jcs(metadata))</code>, <code>__hash__</code> returning <code>hash((path, hash, size,
+  content_type))</code>, and <code>__repr__</code> formatting
+  <code>File(path=&lt;path!r&gt;, hash=&lt;short_hash!r&gt;, size=&lt;size&gt;)</code>.</li>
+<li>[x] <strong>API-FILE-002</strong>: If <code>File.read_bytes(max_bytes=...)</code> receives invalid
+  <code>max_bytes</code> (not <code>None</code> and not <code>type(v) is int and v &gt;= 1</code>), then the system
+  shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>API-FILE-030</strong>: If <code>File.read_bytes(max_bytes=...)</code> is called with
+  <code>max_bytes is not None</code> and <code>self.size &gt; max_bytes</code>, then the system shall
+  raise <code>PayloadTooLargeError</code> before reading.</li>
+<li>[x] <strong>API-FILE-003</strong>: When <code>File.read_bytes(max_bytes=None)</code> runs while
+  <code>cache</code> is configured and (<code>cache.config.max_bytes is None</code> or <code>self.size &lt;=
+  cache.config.max_bytes</code>), the system shall read via <code>open_verified_blob</code>
+  (propagating <code>IntegrityError</code>, <code>StorageError</code>, and <code>CachePermissionError</code>);
+  otherwise it shall read via <code>blob_store.read_verified_bytes(self.hash,
+  self.size, max_bytes=max_bytes)</code>.</li>
+<li>[x] <strong>API-FILE-004</strong>: When <code>File.read_text(encoding="utf-8", max_bytes=None)</code>
+  is called, the system shall return <code>self.read_bytes(max_bytes=max_bytes)</code>
+  decoded with <code>encoding</code>.</li>
+<li>[x] <strong>API-FILE-005</strong>: When <code>File.iter_chunks(chunk_size=DEFAULT_CHUNK_SIZE)</code>
+  is called, the system shall stream directly via
+  <code>blob_store.iter_verified_chunks(self.hash, self.size,
+  chunk_size=chunk_size)</code>, bypassing <code>LocalCache</code>.</li>
+<li>[x] <strong>API-FILE-006</strong>: If <code>File.open</code> receives a <code>mode</code> other than <code>"rb"</code> or
+  <code>"r"</code>, then the system shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>API-FILE-007</strong>: When <code>File.open(mode="rb", verify=True)</code> is called, the
+  system shall ignore <code>buffer_size</code> and <code>encoding</code> and open a verified seekable
+  binary handle via <code>open_verified_blob</code>.</li>
+<li>[x] <strong>API-FILE-008</strong>: When <code>File.open(mode="rb", verify=False,
+  buffer_size=...)</code> is called, the system shall emit an <code>{!r}</code>-escaped <code>loguru</code>
+  warning and open an unverified remote reader via
+  <code>blob_store.open_unverified_reader(self.hash, self.size,
+  buffer_size=buffer_size)</code>, bypassing <code>LocalCache</code>.</li>
+<li>[x] <strong>API-FILE-009</strong>: When <code>File.open(mode="r", encoding=..., verify=...)</code> is
+  called, the system shall wrap the binary handle in
+  <code>io.TextIOWrapper(raw_fh, encoding=encoding)</code> inside a context manager that
+  closes the <code>TextIOWrapper</code> (and underlying handle) on <code>__exit__</code>.</li>
+</ul>
+<h2 id="filedownload_to-containment-caching"><code>File.download_to</code> Containment &amp; Caching</h2>
+<ul>
+<li>[x] <strong>API-FILE-010</strong>: When <code>File.download_to(dest_path, overwrite=False)</code>
+  runs pre-flight checks in LLD step order, the system shall reject a symlink
+  or Windows junction at <code>dest_path</code> (<code>InvalidPathError</code>), raise
+  <code>FileExistsError</code> when <code>overwrite=False</code> and <code>os.path.lexists(dest_path)</code>,
+  reject <code>".."</code> inside any non-existent tail segment of <code>dest_path</code>
+  (<code>InvalidPathError</code>), resolve the deepest existing ancestor once as
+  <code>ancestor_resolved</code>, and reject any newly created symlink or junction parent
+  directory (<code>InvalidPathError</code>).</li>
+<li>[x] <strong>API-FILE-011</strong>: Where <code>LocalCache</code> is configured on <code>File</code>,
+  <code>File.download_to</code> shall attempt up to 2 tries on non-<code>StorageError</code>
+  <code>FileNotFoundError</code> (<code>cache.get_or_fetch_blob</code> + <code>copy_or_reflink(...,
+  mode="auto", overwrite=overwrite)</code>), re-raising <code>(IntegrityError,
+  StorageError, CachePermissionError, InvalidPathError, FileExistsError)</code>
+  first, and fall back to <code>blob_store.download_verified</code> on a second
+  <code>FileNotFoundError</code>, <code>CacheEntryTooLargeError</code>, or cache-local <code>OSError</code>.</li>
+<li>[x] <strong>API-FILE-012</strong>: When <code>File.download_to</code> runs with <code>cache=None</code>, the
+  system shall download via <code>blob_store.download_verified(self.hash, self.size,
+  dest, overwrite=overwrite)</code>.</li>
+<li>[x] <strong>API-FILE-013</strong>: When <code>File.download_to</code> completes file placement on
+  either the cached or uncached branch, the system shall verify post-publish
+  that <code>dest</code> is neither a symlink nor a junction and <code>dest.resolve() ==
+  expected_canonical_dest</code> (anchored on <code>ancestor_resolved</code>), unlinking <code>dest</code>
+  and raising <code>InvalidPathError</code> on escape.</li>
+</ul>
+<h2 id="commit-facade-delegation"><code>Commit</code> Facade &amp; Delegation</h2>
+<ul>
+<li>[x] <strong>API-FILE-020</strong>: The system shall expose <code>Commit</code> (constructible via
+  <code>Commit.from_manifest(manifest, blob_store, cache=..., root_uri=...)</code>) as an
+  immutable facade with read-only properties <code>manifest</code>, <code>hash</code>, <code>short_hash</code>
+  (<code>hash[:8]</code>), <code>dataset_name</code>, <code>parent_hash</code>, <code>is_initial</code>, <code>message</code>,
+  <code>timestamp</code>, <code>tags</code>, deeply frozen <code>metadata</code>, sorted <code>MappingProxyType</code>
+  <code>files</code>, <code>file_count</code>, and <code>total_size</code>.</li>
+<li>[x] <strong>API-FILE-021</strong>: The system shall define <code>Commit.__eq__</code> and
+  <code>Commit.__hash__</code> over <code>(self.dataset_name, self.hash)</code>, and <code>Commit.__repr__</code>
+  shall truncate <code>message</code> at 60 characters (<code>msg[:57] + "..."</code> when longer)
+  and format <code>message</code> with <code>{!r}</code>.</li>
+<li>[x] <strong>API-FILE-022</strong>: When <code>Commit.get_file(path)</code> or <code>Commit.has_file(path)</code>
+  is called, the system shall normalize <code>path</code> and return <code>None</code> or <code>False</code> on
+  <code>TypeError</code>, <code>InvalidPathError</code>, or missing key.</li>
+<li>[x] <strong>API-FILE-023</strong>: When <code>Commit.read_bytes</code>, <code>read_text</code>, <code>open_file</code>, or
+  <code>download_file</code> is called for a logical <code>path</code>, the system shall normalize
+  <code>path</code> (propagating <code>TypeError</code>/<code>InvalidPathError</code>), raise
+  <code>CommitFileNotFoundError(self.dataset_name, norm_path)</code> if absent, and
+  otherwise delegate to the matching <code>File</code> method.</li>
+<li>[x] <strong>API-FILE-024</strong>: When <code>Commit.materialize(dest_dir, ...)</code>,
+  <code>Commit.local_files(link_mode=...)</code>, or <code>Commit.diff(other)</code> is called, the
+  system shall delegate to <code>materialize_commit</code>, <code>LocalFileView</code>, and
+  dataset-agnostic <code>diff_commits(self.manifest, other.manifest)</code> respectively.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Python Library API LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

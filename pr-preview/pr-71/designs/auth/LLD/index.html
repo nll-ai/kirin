@@ -1,0 +1,1808 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+        <link rel="prev" href="../../python-api/LLD/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Authentication & Proxy - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#authentication-remote-proxy-low-level-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Authentication & Proxy
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture-public-exports-kirinauth__all__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture &amp; Public Exports (kirin.auth.__all__)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shared-auth-types-helpers-kirinauthtypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared Auth Types &amp; Helpers (kirin.auth.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Shared Auth Types &amp; Helpers (kirin.auth.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credential-return-shapes-verified-against-obstore-0121" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credential Return Shapes (verified against obstore 0.12.1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-validation-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared Validation Helpers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-1-httpcredentialprovider-kirinauthhttp_vendor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 1: HttpCredentialProvider (kirin.auth.http_vendor)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-2-commandcredentialprovider-kirinauthcommand" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 2: CommandCredentialProvider (kirin.auth.command)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-3-s3-compatible-option-presets-kirinauthpresets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 3: S3-Compatible Option Presets (kirin.auth.presets)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-4-optional-cloud-sdk-bridges-kirinauthcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 4: Optional Cloud SDK Bridges (kirin.auth.cloud)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-5-httpproxybackend-wire-protocol-v1-kirinauthhttp_proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 5: HttpProxyBackend &amp; Wire Protocol v1 (kirin.auth.http_proxy)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Piece 5: HttpProxyBackend &amp; Wire Protocol v1 (kirin.auth.http_proxy)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#etag-version-header-normalization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ETag &amp; Version Header Normalization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wire-protocol-v1-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wire Protocol v1 Contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proxystreamreader-open_reader-range-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ProxyStreamReader &amp; open_reader Range Semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#presigned-redirect-security-rule-allow_presigned_redirects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presigned Redirect Security Rule (allow_presigned_redirects)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#httpproxybackend-class-signature-protocol-conformance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HttpProxyBackend Class Signature &amp; Protocol Conformance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture-public-exports-kirinauth__all__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture &amp; Public Exports (kirin.auth.__all__)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shared-auth-types-helpers-kirinauthtypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared Auth Types &amp; Helpers (kirin.auth.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Shared Auth Types &amp; Helpers (kirin.auth.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credential-return-shapes-verified-against-obstore-0121" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credential Return Shapes (verified against obstore 0.12.1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-validation-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared Validation Helpers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-1-httpcredentialprovider-kirinauthhttp_vendor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 1: HttpCredentialProvider (kirin.auth.http_vendor)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-2-commandcredentialprovider-kirinauthcommand" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 2: CommandCredentialProvider (kirin.auth.command)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-3-s3-compatible-option-presets-kirinauthpresets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 3: S3-Compatible Option Presets (kirin.auth.presets)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-4-optional-cloud-sdk-bridges-kirinauthcloud" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 4: Optional Cloud SDK Bridges (kirin.auth.cloud)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#piece-5-httpproxybackend-wire-protocol-v1-kirinauthhttp_proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Piece 5: HttpProxyBackend &amp; Wire Protocol v1 (kirin.auth.http_proxy)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Piece 5: HttpProxyBackend &amp; Wire Protocol v1 (kirin.auth.http_proxy)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#etag-version-header-normalization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ETag &amp; Version Header Normalization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wire-protocol-v1-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wire Protocol v1 Contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#proxystreamreader-open_reader-range-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ProxyStreamReader &amp; open_reader Range Semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#presigned-redirect-security-rule-allow_presigned_redirects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Presigned Redirect Security Rule (allow_presigned_redirects)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#httpproxybackend-class-signature-protocol-conformance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HttpProxyBackend Class Signature &amp; Protocol Conformance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="authentication-remote-proxy-low-level-design">Authentication &amp; Remote Proxy - Low-Level Design</h1>
+<p><strong>Created</strong>: 2026-12-12
+<strong>HLD Link</strong>: ../../high-level-design.md</p>
+<h2 id="overview">Overview</h2>
+<p>This document specifies Kirin's pluggable authentication and remote-proxy
+subpackage (<code>kirin.auth</code>), enabling CLI-free, enterprise, S3-compatible, and
+network-isolated authentication without adding any required core runtime
+dependencies (<code>obstore</code> and <code>loguru</code> remain the only core dependencies) and
+without importing <code>obstore</code> outside <code>kirin.storage.obstore_backend</code>:</p>
+<ol>
+<li><strong><code>HttpCredentialProvider</code></strong> (<code>kirin.auth.http_vendor</code>): pure-stdlib HTTPS
+   credential vending client (Okta / WorkOS / Vault / internal STS broker)
+   returning thread-safe, cached S3, GCS, or Azure credential dicts for
+   <code>storage_options</code>.</li>
+<li><strong><code>CommandCredentialProvider</code></strong> (<code>kirin.auth.command</code>): pure-stdlib
+   <code>shell=False</code> external credential helper with bounded pipe reads
+   (compatible with AWS <code>credential_process</code>, 1Password CLI, Vault CLI, or
+   corporate SSO wrappers).</li>
+<li><strong>S3-Compatible Presets</strong> (<code>kirin.auth.presets</code>): ergonomic <code>storage_options</code>
+   builders for Cloudflare R2, MinIO, Backblaze B2, and custom S3 endpoints
+   (verified against <code>obstore 0.12.1</code> <code>S3Store</code> / <code>from_url</code>).</li>
+<li><strong>Optional Cloud SDK Bridges</strong> (<code>kirin.auth.cloud</code> + optional extras
+   <code>kirin[aws]</code>, <code>kirin[gcp]</code>, <code>kirin[azure]</code>, <code>kirin[all-auth]</code>): lazy-import
+   <code>boto3</code>, <code>google-auth</code>, and <code>azure-identity</code> providers returning plain
+   <code>obstore</code>-compatible credential dicts.</li>
+<li><strong><code>HttpProxyBackend</code></strong> (<code>kirin.auth.http_proxy</code>): pure-stdlib HTTPS client
+   implementing all 12 members of <code>kirin.StorageBackend</code> over the <strong>Kirin HTTP
+   Storage Proxy Wire Protocol v1</strong> for environments that block direct cloud
+   bucket traffic or forbid cloud credentials on client laptops.</li>
+</ol>
+<h2 id="context">Context</h2>
+<p>Per the <a href="../../../high-level-design/">High-Level Design</a>,
+<a href="../../storage-backend/LLD/">Storage Backend LLD</a>, and
+<a href="../../python-api/LLD/">Python Library API LLD</a>:</p>
+<ul>
+<li>Core runtime <code>[project.dependencies]</code> remain strictly <code>obstore</code> and <code>loguru</code>
+  (HLD Decision 5). Cloud SDK bridges are optional extras
+  (<code>[project.optional-dependencies]</code>) imported lazily inside their factories.</li>
+<li><code>kirin.storage.obstore_backend</code> remains the <strong>only</strong> module importing
+  <code>obstore</code> (<code>STOR-OPS-002</code>, <code>API-QRY-021</code>). Because <code>obstore</code>'s
+  <code>credential_provider</code> parameter accepts any plain Python callable returning a
+  credential <code>dict</code>, no module in <code>kirin.auth</code> imports <code>obstore</code>.</li>
+<li><code>Catalog(root, storage_options=...)</code> and <code>Dataset(root, name,
+  storage_options=...)</code> stay free of provider-specific auth kwargs; callers
+  pass <code>storage_options={"credential_provider": provider, ...}</code> or inject an
+  <code>HttpProxyBackend(...)</code> directly as <code>root</code> (HLD Decision 7).</li>
+<li><code>http://</code> and <code>https://</code> remain excluded from default string URI routing in
+  <code>resolve_backend()</code> (<code>STOR-OPS-019</code>); <code>HttpProxyBackend</code> is always
+  constructed explicitly and passed as a <code>StorageBackend</code> instance.</li>
+</ul>
+<h2 id="component-architecture-public-exports-kirinauth__all__">Component Architecture &amp; Public Exports (<code>kirin.auth.__all__</code>)</h2>
+<pre><code class="language-text">┌───────────────────────────────────────────────────────────────────┐
+│  Callers: Catalog(root, storage_options=...)                      │
+│           Catalog(HttpProxyBackend(...))                          │
+└───────────────┬───────────────────────────────┬───────────────────┘
+                │ storage_options               │ StorageBackend
+┌───────────────▼──────────────────┐ ┌──────────▼───────────────────┐
+│  kirin.auth (zero obstore imports)│ │  kirin.auth.http_proxy      │
+│  - types.py                      │ │  - HttpProxyBackend          │
+│    VendorProviderKind,           │ │    (implements               │
+│    TokenSource, HeadersSource,   │ │     StorageBackend over      │
+│    parse_credential_expiry(),    │ │     Wire Protocol v1)        │
+│    validate_ssl_context(),       │ │  - ProxyStreamReader         │
+│    validate_http_header_value()  │ │  - presigned 307/302 fetch   │
+│  - http_vendor.py                │ │    (fresh header-stripped    │
+│    HttpCredentialProvider        │ │     request!)                │
+│  - command.py                    │ └──────────────────────────────┘
+│    CommandCredentialProvider     │
+│  - presets.py                    │
+│    r2_options / minio_options /  │
+│    b2_options / s3_compatible_*  │
+│  - cloud.py (lazy optional SDKs) │
+│    aws_boto3_provider            │
+│    google_auth_provider          │
+│    azure_identity_provider       │
+└──────────────────────────────────┘
+</code></pre>
+<p><code>kirin.auth.__all__</code> (importable from <code>kirin.auth</code> without any optional extras
+installed; <code>kirin.auth.cloud</code> functions perform lazy SDK imports when called):</p>
+<ul>
+<li><code>VendorProviderKind</code>, <code>TokenSource</code>, <code>HeadersSource</code>, <code>ConditionalPutMode</code>,
+  <code>CredentialCallable</code></li>
+<li><code>HttpCredentialProvider</code>, <code>CommandCredentialProvider</code></li>
+<li><code>s3_compatible_options</code>, <code>r2_options</code>, <code>minio_options</code>, <code>b2_options</code></li>
+<li><code>aws_boto3_provider</code>, <code>google_auth_provider</code>, <code>azure_identity_provider</code></li>
+<li><code>HttpProxyBackend</code>, <code>ProxyStreamReader</code></li>
+</ul>
+<h2 id="shared-auth-types-helpers-kirinauthtypes">Shared Auth Types &amp; Helpers (<code>kirin.auth.types</code>)</h2>
+<pre><code class="language-python">VendorProviderKind: TypeAlias = Literal[&quot;s3&quot;, &quot;gcs&quot;, &quot;azure&quot;]
+ConditionalPutMode: TypeAlias = Literal[&quot;etag&quot;, &quot;none&quot;]
+TokenSource: TypeAlias = str | Callable[[], str]
+HeadersSource: TypeAlias = Mapping[str, str] | Callable[[], Mapping[str, str]]
+CredentialCallable: TypeAlias = Callable[[], dict[str, Any]]
+
+CREDENTIAL_REFRESH_MARGIN_SECONDS: float = 60.0
+</code></pre>
+<h3 id="credential-return-shapes-verified-against-obstore-0121">Credential Return Shapes (verified against <code>obstore 0.12.1</code>)</h3>
+<p>All credential providers are zero-argument callables (<code>() -&gt; dict[str, Any]</code>)
+returning plain Python dicts matching <code>obstore</code>'s <code>S3Credential</code>,
+<code>GCSCredential</code>, and <code>AzureCredential</code> TypedDicts:</p>
+<table>
+<thead>
+<tr>
+<th>Target Provider</th>
+<th>Returned Dict Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"s3"</code></td>
+<td><code>{"access_key_id": str, "secret_access_key": str, "token": str \| None, "expires_at": datetime \| None}</code></td>
+</tr>
+<tr>
+<td><code>"gcs"</code></td>
+<td><code>{"token": str, "expires_at": datetime \| None}</code></td>
+</tr>
+<tr>
+<td><code>"azure"</code> (bearer)</td>
+<td><code>{"token": str, "expires_at": datetime \| None}</code></td>
+</tr>
+<tr>
+<td><code>"azure"</code> (SAS)</td>
+<td><code>{"sas_token": str, "expires_at": datetime \| None}</code></td>
+</tr>
+<tr>
+<td><code>"azure"</code> (key)</td>
+<td><code>{"access_key": str, "expires_at": datetime \| None}</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="shared-validation-helpers">Shared Validation Helpers</h3>
+<ul>
+<li><strong><code>parse_credential_expiry(raw: Any) -&gt; datetime | None</code></strong>:</li>
+<li>Dedicated credential-expiry parser (distinct from manifest
+    <code>parse_utc_timestamp</code>, which rejects <code>+00:00</code> offsets!).</li>
+<li>Returns <code>None</code> when <code>raw is None</code>.</li>
+<li>Accepts <code>str</code> ISO-8601 timestamps with <code>"Z"</code> OR explicit numeric offset
+    (e.g., <code>"+00:00"</code>, <code>"-05:00"</code> — matching AWS STS / <code>credential_process</code>
+    helpers) via <code>datetime.fromisoformat()</code>, normalizing to <code>timezone.utc</code>.</li>
+<li>Rejects non-<code>str</code>, naive timestamps (<code>tzinfo is None</code>), leap seconds, or
+    already-expired timestamps (<code>parsed &lt;= utc_now()</code>) with <code>StorageAuthError</code>
+    (prevents refresh livelocks when a broken vendor returns expired tokens).</li>
+<li><strong><code>validate_ssl_context(ctx: ssl.SSLContext | None) -&gt; ssl.SSLContext</code></strong>:</li>
+<li>Returns <code>ssl.create_default_context()</code> when <code>ctx is None</code>.</li>
+<li>Rejects any context with <code>ctx.verify_mode != ssl.CERT_REQUIRED</code> or
+    <code>not ctx.check_hostname</code> with <code>StorageConfigError</code> (blocks silent TLS
+    verification bypass).</li>
+<li><strong><code>validate_http_header_value(name: str, value: str) -&gt; tuple[str, str]</code></strong>:</li>
+<li>Validates both <code>name</code> and <code>value</code> are <code>str</code> containing no <code>\r</code>, <code>\n</code>,
+    NUL (<code>\x00</code>), or ASCII control characters (<code>ValueError</code> — prevents HTTP
+    header injection).</li>
+<li><strong><code>SingleFlightCredentialCache</code></strong>:</li>
+<li>Small thread-safe helper (<code>threading.Lock</code>) used inside
+    <code>HttpCredentialProvider</code>, <code>CommandCredentialProvider</code>, and
+    <code>google_auth_provider</code> so concurrent threads share one refresh call.</li>
+<li>Serves cached credentials while <code>expires_at</code> is more than
+    <code>refresh_margin_seconds</code> (<code>60.0</code>s default) in the future, or for
+    <code>cache_ttl_seconds</code> (optional fallback TTL when a vendor returns
+    <code>expires_at=None</code>; if both <code>expires_at</code> and <code>cache_ttl_seconds</code> are <code>None</code>,
+    the credential is treated as static/non-expiring until <code>invalidate()</code> or
+    process exit, matching <code>obstore</code>'s documented <code>expires_at=None</code> semantics).</li>
+</ul>
+<h2 id="piece-1-httpcredentialprovider-kirinauthhttp_vendor">Piece 1: <code>HttpCredentialProvider</code> (<code>kirin.auth.http_vendor</code>)</h2>
+<p>Pure-stdlib HTTPS client for enterprise credential-vending services (Okta /
+WorkOS / HashiCorp Vault / internal STS brokers):</p>
+<pre><code class="language-python">CREDENTIAL_RESPONSE_MAX_BYTES: int = 65_536  # 64 KiB
+DEFAULT_AUTH_TIMEOUT_SECONDS: float = 15.0
+
+class HttpCredentialProvider:
+    def __init__(
+        self,
+        url: str,
+        *,
+        provider: VendorProviderKind,
+        method: Literal[&quot;GET&quot;, &quot;POST&quot;] = &quot;POST&quot;,
+        bearer_token: TokenSource | None = None,
+        headers: HeadersSource | None = None,
+        body: Mapping[str, Any] | None = None,
+        timeout_seconds: float = DEFAULT_AUTH_TIMEOUT_SECONDS,
+        cache_ttl_seconds: float | None = None,
+        refresh_margin_seconds: float = CREDENTIAL_REFRESH_MARGIN_SECONDS,
+        allow_http: bool = False,
+        ssl_context: ssl.SSLContext | None = None,
+    ) -&gt; None: ...
+
+    def __call__(self) -&gt; dict[str, Any]: ...
+    def invalidate(self) -&gt; None: ...
+
+    def __repr__(self) -&gt; str:
+        &quot;&quot;&quot;Return f'HttpCredentialProvider(url={sanitized!r}, provider={p!r})'.&quot;&quot;&quot;
+</code></pre>
+<p>Contracts &amp; security rules:</p>
+<ul>
+<li><strong>URL &amp; method validation</strong>:</li>
+<li><code>url</code> must use <code>https://</code> scheme; reject embedded <code>userinfo</code>, ANY query
+    string, fragment, or non-HTTP(S) scheme with <code>StorageConfigError</code>.</li>
+<li>Cleartext <code>http://</code> raises <code>StorageConfigError</code> unless <code>allow_http=True</code>,
+    which emits <code>logger.warning("Insecure allow_http=True enabled on
+    HttpCredentialProvider for {}", sanitized_url)</code>.</li>
+<li><code>method</code> must be <code>"GET"</code> or <code>"POST"</code> (<code>ValueError</code>). Reject <code>body is not
+    None</code> combined with <code>method == "GET"</code> (<code>StorageConfigError</code>). When <code>body</code>
+    is set for <code>"POST"</code>, serialize as UTF-8 JSON (<code>allow_nan=False</code>) with
+    <code>Content-Type: application/json</code>.</li>
+<li><code>ssl_context</code> is always validated via <code>validate_ssl_context()</code> whenever
+    <code>ssl_context is not None</code> (and defaults to <code>ssl.create_default_context()</code>).</li>
+<li><code>timeout_seconds</code> must be finite <code>int | float &gt; 0</code> (<code>ValueError</code>).</li>
+<li><code>bearer_token</code> and all <code>headers</code> entries pass
+    <code>validate_http_header_value()</code>.</li>
+<li><strong>No redirects</strong>: Custom <code>HTTPRedirectHandler</code> rejects all <code>3xx</code> responses
+  with <code>StorageAuthError</code> (never forwards bearer tokens or follows redirect
+  targets).</li>
+<li><strong>Bounded strict JSON parsing</strong>: Reads at most
+  <code>CREDENTIAL_RESPONSE_MAX_BYTES + 1</code> bytes (<code>PayloadTooLargeError</code> if
+  exceeded; HTTP error bodies are never read beyond <code>0</code> bytes — discarded
+  immediately), parses via <code>parse_strict_json()</code>, validates required fields for
+  <code>provider</code>, and parses <code>expires_at</code> / <code>Expiration</code> via
+  <code>parse_credential_expiry()</code>. Malformed responses raise <code>StorageAuthError</code>.</li>
+<li><strong>Supported JSON response fields</strong>:</li>
+<li><code>"s3"</code>: snake_case (<code>access_key_id</code>, <code>secret_access_key</code>, optional
+    <code>token</code>/<code>session_token</code>, optional <code>expires_at</code>) OR AWS STS PascalCase
+    (<code>AccessKeyId</code>, <code>SecretAccessKey</code>, optional <code>SessionToken</code>, optional
+    <code>Expiration</code>).</li>
+<li><code>"gcs"</code>: <code>token</code> (or <code>access_token</code>), optional <code>expires_at</code>.</li>
+<li><code>"azure"</code>: exactly one of <code>token</code> (or <code>access_token</code>), <code>sas_token</code>, or
+    <code>access_key</code>, plus optional <code>expires_at</code>.</li>
+<li><strong>Error &amp; secret hygiene</strong>: HTTP <code>401</code>/<code>403</code> -&gt; <code>StorageAuthError</code>; other
+  HTTP/socket/TLS/timeout errors -&gt; <code>StorageError</code> (scrubbed via
+  <code>scrub_error_text()</code> and raised <code>from None</code>). Never logs bearer tokens,
+  headers, bodies, or returned credentials. Note: socket timeout applies per
+  I/O operation (slow-loris drip protection relies on semi-trusted vendor
+  endpoints).</li>
+</ul>
+<h2 id="piece-2-commandcredentialprovider-kirinauthcommand">Piece 2: <code>CommandCredentialProvider</code> (<code>kirin.auth.command</code>)</h2>
+<p>Pure-stdlib external credential helper (compatible with AWS
+<code>credential_process</code>, 1Password CLI, Vault CLI, or corporate SSO wrappers):</p>
+<pre><code class="language-python">COMMAND_OUTPUT_MAX_BYTES: int = 65_536  # 64 KiB
+DEFAULT_COMMAND_TIMEOUT_SECONDS: float = 30.0
+
+class CommandCredentialProvider:
+    def __init__(
+        self,
+        command: Sequence[str],
+        *,
+        provider: VendorProviderKind,
+        timeout_seconds: float = DEFAULT_COMMAND_TIMEOUT_SECONDS,
+        env: Mapping[str, str] | None = None,
+        inherit_env: bool = True,
+        cache_ttl_seconds: float | None = None,
+        refresh_margin_seconds: float = CREDENTIAL_REFRESH_MARGIN_SECONDS,
+    ) -&gt; None: ...
+
+    def __call__(self) -&gt; dict[str, Any]: ...
+    def invalidate(self) -&gt; None: ...
+
+    def __repr__(self) -&gt; str:
+        &quot;&quot;&quot;Show resolved executable basename/path and provider only (never args/env).&quot;&quot;&quot;
+</code></pre>
+<p>Contracts &amp; security rules:</p>
+<ul>
+<li><strong>Strict <code>shell=False</code> &amp; executable resolution</strong>:</li>
+<li>Reject bare <code>str</code> or <code>bytes</code> for <code>command</code> with <code>TypeError</code>.</li>
+<li>Reject empty <code>command</code> or any non-<code>str</code>, empty, or NUL-containing element
+    with <code>ValueError</code>.</li>
+<li>Resolve <code>command[0]</code> at construction: if <code>Path(command[0]).is_absolute()</code>,
+    verify it exists and is a regular executable file; otherwise resolve once
+    via <code>shutil.which(command[0])</code> (excluding current working directory <code>.</code> on
+    Windows) and store the resolved absolute path (raising <code>StorageConfigError</code>
+    if not found), logging the resolved executable path at <code>DEBUG</code>.</li>
+<li><strong>Environment semantics</strong>:</li>
+<li>When <code>inherit_env=True</code> (default): builds child env by copying <code>os.environ</code>
+    and merging <code>env</code> on top (documented: child inherits parent environment
+    variables; set <code>inherit_env=False</code> with explicit <code>env</code> for strict
+    isolation).</li>
+<li>When <code>inherit_env=False</code>: passes only <code>dict(env or {})</code>.</li>
+<li><strong>Truly bounded subprocess I/O (zero unbounded RAM buffering)</strong>:</li>
+<li>Launches <code>subprocess.Popen([resolved_exe, *args], shell=False,
+    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    env=child_env)</code>. (Redirecting <code>stderr=subprocess.DEVNULL</code> guarantees stderr
+    can neither fill a pipe buffer/RAM nor leak helper debug secrets into
+    exceptions!)</li>
+<li>Reads from <code>proc.stdout</code> incrementally in small chunks (enforcing the total
+    <code>timeout_seconds</code> deadline via <code>selectors</code> on POSIX or a reader thread on
+    Windows) up to <code>COMMAND_OUTPUT_MAX_BYTES + 1</code> bytes:<ul>
+<li>If output exceeds <code>COMMAND_OUTPUT_MAX_BYTES</code>: immediately <code>proc.kill()</code>
+  and <code>proc.wait()</code> (no zombies), raising <code>PayloadTooLargeError</code>.</li>
+<li>If <code>timeout_seconds</code> expires: immediately <code>proc.kill()</code> and <code>proc.wait()</code>,
+  raising <code>StorageAuthError("Credential command timed out")</code>.</li>
+<li>If <code>proc.returncode != 0</code>: raises
+  <code>StorageAuthError(f"Credential command exited with status {proc.returncode}")</code>
+  — <strong>never</strong> embeds any byte of stdout or stderr in the exception or logs!</li>
+</ul>
+</li>
+<li><strong>Schema compatibility</strong>: Parses bounded <code>stdout</code> via <code>parse_strict_json()</code>.
+  When <code>provider == "s3"</code>, accepts AWS <code>credential_process</code> Version 1 format
+  (<code>"Version": 1</code>, rejecting any other <code>Version</code> value with <code>StorageAuthError</code>)
+  as well as snake_case S3 fields; <code>"gcs"</code> and <code>"azure"</code> use the same schemas
+  as Piece 1, with <code>parse_credential_expiry()</code> and <code>SingleFlightCredentialCache</code>.</li>
+</ul>
+<h2 id="piece-3-s3-compatible-option-presets-kirinauthpresets">Piece 3: S3-Compatible Option Presets (<code>kirin.auth.presets</code>)</h2>
+<p>Pure-stdlib builders returning plain <code>dict[str, Any]</code> verified against
+<code>obstore 0.12.1</code> <code>S3Store</code> / <code>from_url</code>:</p>
+<pre><code class="language-python">def s3_compatible_options(
+    endpoint: str,
+    *,
+    access_key_id: str | None = None,
+    secret_access_key: str | None = None,
+    session_token: str | None = None,
+    credential_provider: CredentialCallable | None = None,
+    region: str = &quot;us-east-1&quot;,
+    allow_http: bool = False,
+    virtual_hosted_style_request: bool = False,
+    conditional_put: ConditionalPutMode = &quot;etag&quot;,
+) -&gt; dict[str, Any]: ...
+
+def r2_options(
+    account_id: str,
+    *,
+    access_key_id: str | None = None,
+    secret_access_key: str | None = None,
+    session_token: str | None = None,
+    credential_provider: CredentialCallable | None = None,
+    jurisdiction: Literal[&quot;default&quot;, &quot;eu&quot;, &quot;fedramp&quot;] = &quot;default&quot;,
+    conditional_put: ConditionalPutMode = &quot;etag&quot;,
+) -&gt; dict[str, Any]: ...
+
+def minio_options(
+    endpoint: str,
+    *,
+    access_key_id: str | None = None,
+    secret_access_key: str | None = None,
+    session_token: str | None = None,
+    credential_provider: CredentialCallable | None = None,
+    region: str = &quot;us-east-1&quot;,
+    allow_http: bool = False,
+    conditional_put: ConditionalPutMode = &quot;etag&quot;,
+) -&gt; dict[str, Any]: ...
+
+def b2_options(
+    region: str,
+    *,
+    access_key_id: str | None = None,
+    secret_access_key: str | None = None,
+    session_token: str | None = None,
+    credential_provider: CredentialCallable | None = None,
+    conditional_put: ConditionalPutMode = &quot;etag&quot;,
+) -&gt; dict[str, Any]: ...
+</code></pre>
+<p>Exact rules &amp; returned <code>storage_options</code> keys (verified on <code>obstore 0.12.1</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Returned Key</th>
+<th>Set By</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>endpoint</code></td>
+<td>All presets</td>
+<td>Validated HTTPS (or HTTP when <code>allow_http=True</code>) endpoint URL</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>All presets</td>
+<td><code>"auto"</code> for R2, validated region for B2, caller <code>region</code> for MinIO/S3-compatible</td>
+</tr>
+<tr>
+<td><code>virtual_hosted_style_request</code></td>
+<td>All presets</td>
+<td><code>False</code> (path-style default for R2/MinIO/B2; configurable on <code>s3_compatible_options</code>)</td>
+</tr>
+<tr>
+<td><code>conditional_put</code></td>
+<td>All presets</td>
+<td><code>"etag"</code> by default (required for CAS; callers must verify third-party endpoints via <code>Catalog.verify_cas()</code>)</td>
+</tr>
+<tr>
+<td><code>access_key_id</code>, <code>secret_access_key</code>, optional <code>session_token</code></td>
+<td>When static keys passed</td>
+<td>Mutually exclusive with <code>credential_provider</code>; both key ID and secret required together</td>
+</tr>
+<tr>
+<td><code>credential_provider</code></td>
+<td>When callable passed</td>
+<td>Mutually exclusive with static keys</td>
+</tr>
+<tr>
+<td><code>client_options</code></td>
+<td>When <code>allow_http=True</code></td>
+<td><code>{"allow_http": True}</code> (accompanied by <code>logger.warning</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Validation rules:</p>
+<ul>
+<li>Reject passing both static credentials (<code>access_key_id</code>/<code>secret_access_key</code>/
+  <code>session_token</code>) AND <code>credential_provider</code> with <code>StorageConfigError</code>; reject
+  setting only one of <code>access_key_id</code> or <code>secret_access_key</code> (<code>StorageConfigError</code>).</li>
+<li>Reject <code>conditional_put</code> not in <code>("etag", "none")</code> (<code>ValueError</code>); emit
+  <code>logger.warning</code> if <code>conditional_put == "none"</code> (warns CAS writes will fail).</li>
+<li>Reject embedded <code>userinfo</code>, query, or fragment in <code>endpoint</code>
+  (<code>StorageConfigError</code>); require <code>https://</code> unless <code>allow_http=True</code>.</li>
+<li><code>r2_options</code>: validates <code>account_id</code> against
+  <code>re.fullmatch(r"[A-Za-z0-9_-]{1,64}", account_id)</code> (<code>StorageConfigError</code>);
+  maps <code>jurisdiction</code>:</li>
+<li><code>"default"</code> -&gt; <code>https://{account_id}.r2.cloudflarestorage.com</code></li>
+<li><code>"eu"</code> -&gt; <code>https://{account_id}.eu.r2.cloudflarestorage.com</code></li>
+<li><code>"fedramp"</code> -&gt; <code>https://{account_id}.fedramp.r2.cloudflarestorage.com</code></li>
+<li><code>b2_options</code>: validates <code>region</code> against <code>re.fullmatch(r"[a-z0-9-]+", region)</code>
+  (<code>StorageConfigError</code>) -&gt; <code>https://s3.{region}.backblazeb2.com</code>.</li>
+</ul>
+<h2 id="piece-4-optional-cloud-sdk-bridges-kirinauthcloud">Piece 4: Optional Cloud SDK Bridges (<code>kirin.auth.cloud</code>)</h2>
+<p>Optional extras in <code>pyproject.toml</code> (core <code>[project.dependencies]</code> remains
+strictly <code>obstore</code> and <code>loguru</code>):</p>
+<pre><code class="language-toml">[project.optional-dependencies]
+aws = [&quot;boto3&gt;=1.35&quot;]
+gcp = [&quot;google-auth&gt;=2.35&quot;, &quot;requests&gt;=2.32&quot;]
+azure = [&quot;azure-identity&gt;=1.19&quot;]
+all-auth = [
+    &quot;boto3&gt;=1.35&quot;,
+    &quot;google-auth&gt;=2.35&quot;,
+    &quot;requests&gt;=2.32&quot;,
+    &quot;azure-identity&gt;=1.19&quot;,
+]
+</code></pre>
+<p>Factory functions (zero <code>obstore</code> imports; lazy SDK import inside each factory
+raising <code>ImportError</code> with <code>pip install kirin[...]</code> guidance when missing):</p>
+<pre><code class="language-python">def aws_boto3_provider(
+    *,
+    profile: str | None = None,
+    region: str | None = None,
+    role_arn: str | None = None,
+    role_session_name: str = &quot;kirin-session&quot;,
+    external_id: str | None = None,
+    duration_seconds: int = 3600,
+    session: Any | None = None,
+) -&gt; CredentialCallable: ...
+
+def google_auth_provider(
+    *,
+    credentials: Any | None = None,
+    scopes: Sequence[str] = (
+        &quot;https://www.googleapis.com/auth/devstorage.read_write&quot;,
+    ),
+    impersonate_service_account: str | None = None,
+    lifetime_seconds: int = 3600,
+) -&gt; CredentialCallable: ...
+
+def azure_identity_provider(
+    *,
+    credential: Any | None = None,
+    scopes: Sequence[str] = (&quot;https://storage.azure.com/.default&quot;,),
+) -&gt; CredentialCallable: ...
+</code></pre>
+<p>Exact behavior:</p>
+<ul>
+<li><strong><code>aws_boto3_provider</code></strong>:</li>
+<li>Rejects passing both <code>session</code> and <code>profile</code> with <code>StorageConfigError</code>.</li>
+<li>Validates <code>duration_seconds</code> in <code>[900, 43200]</code> (<code>ValueError</code>).</li>
+<li>Without <code>role_arn</code>: resolves <code>session.get_credentials()</code> (raising
+    <code>StorageAuthError</code> if <code>None</code>), returns frozen S3 credential dict. Reads
+    <code>getattr(creds, "_expiry_time", None)</code> when present (normalized to UTC;
+    falls back cleanly to <code>None</code> if unavailable in a future <code>botocore</code> release,
+    in which case <code>obstore</code> caches until 403/restart).</li>
+<li>With <code>role_arn</code>: calls STS <code>assume_role(...)</code> inside
+    <code>SingleFlightCredentialCache</code>, returning temporary S3 credentials with
+    UTC <code>expires_at</code> (<code>Expiration</code>).</li>
+<li><strong><code>google_auth_provider</code></strong>:</li>
+<li>Uses caller's <code>credentials</code> or <code>google.auth.default(scopes=list(scopes))</code>
+    (wrapping in <code>impersonated_credentials.Credentials</code> when
+    <code>impersonate_service_account</code> is set).</li>
+<li>Guards <code>creds.refresh(Request())</code> with <code>SingleFlightCredentialCache</code>
+    (<code>threading.Lock</code> — essential because <code>google.auth</code> <code>Credentials.refresh()</code>
+    is not thread-safe!).</li>
+<li>Converts <code>creds.expiry</code> safely to timezone-aware UTC:
+    <code>creds.expiry.replace(tzinfo=timezone.utc)</code> when naive, or
+    <code>creds.expiry.astimezone(timezone.utc)</code> when aware (<code>None</code> if <code>None</code>).</li>
+<li><strong><code>azure_identity_provider</code></strong>:</li>
+<li>Uses caller's <code>credential</code> (e.g., <code>DeviceCodeCredential</code>,
+    <code>InteractiveBrowserCredential</code>, <code>ClientSecretCredential</code>,
+    <code>DefaultAzureCredential</code>) or constructs <code>DefaultAzureCredential()</code>.</li>
+<li>Calls <code>access_token = cred.get_token(*scopes)</code> and returns
+    <code>{"token": access_token.token, "expires_at":
+    datetime.fromtimestamp(access_token.expires_on, tz=timezone.utc)}</code>.</li>
+<li>All three wrap SDK exceptions into scrubbed <code>StorageAuthError</code> (<code>from None</code>)
+  and provide redacted <code>__repr__</code>.</li>
+</ul>
+<h2 id="piece-5-httpproxybackend-wire-protocol-v1-kirinauthhttp_proxy">Piece 5: <code>HttpProxyBackend</code> &amp; Wire Protocol v1 (<code>kirin.auth.http_proxy</code>)</h2>
+<p>Constants:</p>
+<ul>
+<li><code>DEFAULT_PROXY_TIMEOUT_SECONDS: float = 60.0</code></li>
+<li><code>LIST_PAGE_MAX_BYTES: int = 16 * 1024 * 1024</code> (16 MiB raw response cap per
+  list page)</li>
+<li><code>LIST_MAX_PAGES: int = 10_000</code></li>
+<li><code>LIST_MAX_ITEMS: int = 1_000_000</code></li>
+<li><code>LIST_MAX_CURSOR_BYTES: int = 4_096</code> (4 KiB)</li>
+<li><code>MAX_HEADER_TOKEN_LEN: int = 1_024</code> (1 KiB cap on received <code>ETag</code> and
+  <code>X-Kirin-Version</code>)</li>
+</ul>
+<h3 id="etag-version-header-normalization">ETag &amp; Version Header Normalization</h3>
+<ul>
+<li>When reading <code>ETag</code> from proxy responses: strip leading <code>W/</code> (if any) and
+  surrounding double quotes (<code>"</code>), reject <code>"</code>, <code>\</code>, control/bidi characters,
+  and length <code>&gt; MAX_HEADER_TOKEN_LEN</code> (<code>StorageError</code>), and store the
+  normalized bare token in <code>ObjectVersion.e_tag</code> (empty -&gt; <code>None</code>).</li>
+<li>Received <code>X-Kirin-Version</code> headers are likewise validated free of
+  control/bidi characters and length <code>&lt;= MAX_HEADER_TOKEN_LEN</code> (<code>StorageError</code>).</li>
+<li>At <code>put_if_match</code> entry (before any I/O): validate outbound
+  <code>expected_version.e_tag</code> (reject <code>"</code>, <code>\</code>, control/bidi chars, or length
+  <code>&gt; MAX_HEADER_TOKEN_LEN</code> with <code>ValueError</code>) and <code>expected_version.version</code>
+  (reject control/bidi chars or length <code>&gt; MAX_HEADER_TOKEN_LEN</code> with
+  <code>ValueError</code>), then send <code>If-Match: "{e_tag}"</code> (re-quoted per RFC 9110) and
+  <code>X-Kirin-If-Version: {version}</code> when set.</li>
+</ul>
+<h3 id="wire-protocol-v1-contract">Wire Protocol v1 Contract</h3>
+<p>All paths are relative to <code>base_url</code> (validated: <code>https://</code> unless
+<code>allow_http=True</code>, zero embedded <code>userinfo</code>, query, or fragment, trailing <code>/</code>
+stripped, preserving any path prefix). Key segments are percent-encoded
+individually (<code>urllib.parse.quote(seg, safe="")</code>) joined by <code>/</code>. Query params
+(<code>prefix</code>, <code>cursor</code>) are always encoded via <code>urllib.parse.urlencode()</code>.</p>
+<p>Client sends <code>X-Kirin-Protocol-Version: 1</code>, <code>Authorization: Bearer &lt;token&gt;</code>
+(when <code>token_provider</code> is set), and validated caller <code>headers</code> on every proxy
+request.</p>
+<table>
+<thead>
+<tr>
+<th><code>StorageBackend</code> Method</th>
+<th>HTTP Request</th>
+<th>Success Response</th>
+<th>Error / Edge Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>head(key)</code> / <code>exists(key)</code></td>
+<td><code>HEAD /v1/objects/{key}</code></td>
+<td><code>200</code> with <code>Content-Length</code>, <code>Last-Modified</code> (RFC 7231 or ISO-8601 UTC), <code>ETag</code>, optional <code>X-Kirin-Version</code></td>
+<td><code>404</code> -&gt; <code>ObjectNotFoundError</code> (<code>exists</code> -&gt; <code>False</code>)</td>
+</tr>
+<tr>
+<td><code>get_bytes(key, *, max_bytes=None)</code></td>
+<td><code>GET /v1/objects/{key}</code></td>
+<td><code>200</code> body + headers (or opt-in <code>307</code>/<code>302</code> presigned fetch)</td>
+<td>Streams up to <code>max_bytes + 1</code> bytes, aborting connection with <code>PayloadTooLargeError</code> before buffering if <code>Content-Length</code> or streamed bytes exceed <code>max_bytes</code> (including after redirect); <code>404</code> -&gt; <code>ObjectNotFoundError</code></td>
+</tr>
+<tr>
+<td><code>get_stream(key, *, chunk_size=DEFAULT_CHUNK_SIZE)</code></td>
+<td><code>GET /v1/objects/{key}</code></td>
+<td><code>200</code> streamed body in <code>chunk_size</code> reads (0-byte yields zero chunks)</td>
+<td><code>404</code> -&gt; <code>ObjectNotFoundError</code>; mid-stream socket error -&gt; <code>StorageError</code></td>
+</tr>
+<tr>
+<td><code>open_reader(key, *, buffer_size=DEFAULT_BUFFER_SIZE, size=None)</code></td>
+<td><code>HEAD</code> (when <code>size is None</code>) + <code>GET /v1/objects/{key}</code> with <code>Range: bytes={start}-{end}</code></td>
+<td><code>206 Partial Content</code> (or <code>200</code> full body)</td>
+<td>See exact Range &amp; 0-byte rules below</td>
+</tr>
+<tr>
+<td><code>put_if_absent(key, data, *, chunk_size=DEFAULT_CHUNK_SIZE)</code></td>
+<td><code>PUT /v1/objects/{key}</code> with <code>If-None-Match: *</code> (<code>Content-Length</code> for <code>bytes</code>; HTTP/1.1 <code>Transfer-Encoding: chunked</code> for <code>Iterable[bytes]</code>)</td>
+<td><code>200</code>/<code>201</code> with <code>ETag</code>, optional <code>X-Kirin-Version</code></td>
+<td><code>409</code>/<code>412</code> -&gt; <code>ObjectAlreadyExistsError</code>; mid-stream iterator error closes TCP socket without sending <code>0\r\n\r\n</code> and propagates original exception</td>
+</tr>
+<tr>
+<td><code>put_if_match(key, data, expected_version)</code></td>
+<td><code>PUT /v1/objects/{key}</code> with <code>Content-Length</code>, <code>If-Match: "{e_tag}"</code> and/or <code>X-Kirin-If-Version: {version}</code></td>
+<td><code>200</code>/<code>201</code> with new <code>ETag</code>, optional <code>X-Kirin-Version</code></td>
+<td><code>404</code>/<code>409</code>/<code>412</code> -&gt; <code>PreconditionFailedError</code>; <code>501</code> -&gt; <code>StorageNotSupportedError</code></td>
+</tr>
+<tr>
+<td><code>delete(key, *, missing_ok=True)</code></td>
+<td><code>DELETE /v1/objects/{key}</code></td>
+<td><code>200</code>/<code>204</code></td>
+<td><code>404</code> -&gt; no-op if <code>missing_ok=True</code>, else <code>ObjectNotFoundError</code></td>
+</tr>
+<tr>
+<td><code>delete_many(keys, *, missing_ok=True)</code></td>
+<td><code>POST /v1/delete-many</code> JSON <code>{"keys": [...]}</code> (empty <code>keys</code> -&gt; zero HTTP requests; chunked <code>&lt;= 1000</code> keys)</td>
+<td><code>204</code> (all deleted) or <code>200</code> JSON (<code>&lt;= LIST_PAGE_MAX_BYTES</code>) <code>{"deleted": [...], "missing": [...]}</code></td>
+<td>When <code>missing_ok=False</code> and <code>missing</code> is non-empty -&gt; <code>ObjectNotFoundError</code> naming <code>missing[0]</code>; response <code>&gt; LIST_PAGE_MAX_BYTES</code> -&gt; <code>PayloadTooLargeError</code></td>
+</tr>
+<tr>
+<td><code>list_prefix(prefix="")</code></td>
+<td><code>GET /v1/list?{urlencode(prefix, cursor)}</code></td>
+<td><code>200</code> JSON (<code>&lt;= LIST_PAGE_MAX_BYTES</code>) <code>{"objects": [...], "next_cursor": str \| null}</code></td>
+<td>Paginates with <code>seen_cursors</code> set, <code>LIST_MAX_PAGES</code>, <code>LIST_MAX_ITEMS</code>, <code>LIST_MAX_CURSOR_BYTES</code>; enforces <code>matches_segment_prefix</code> &amp; <code>is_internal_hidden_path</code> from <code>kirin.storage.layout</code></td>
+</tr>
+<tr>
+<td><code>list_with_delimiter(prefix="")</code></td>
+<td><code>GET /v1/list-delimiter?{urlencode(prefix, cursor)}</code></td>
+<td><code>200</code> JSON (<code>&lt;= LIST_PAGE_MAX_BYTES</code>) <code>{"common_prefixes": [...], "objects": [...], "next_cursor": str \| null}</code></td>
+<td>Paginates with same bounds/cycle checks; strips trailing <code>/</code> from <code>common_prefixes</code>, filters both <code>common_prefixes</code> and <code>objects</code> via <code>matches_segment_prefix</code> &amp; <code>is_internal_hidden_path</code>, and deduplicates in sorted order across pages</td>
+</tr>
+</tbody>
+</table>
+<h3 id="proxystreamreader-open_reader-range-semantics"><code>ProxyStreamReader</code> &amp; <code>open_reader</code> Range Semantics</h3>
+<p><code>ProxyStreamReader(io.RawIOBase)</code> implements <code>read</code>, <code>readinto</code>, <code>readline</code>,
+<code>seek</code>, <code>tell</code>, <code>readable() -&gt; True</code>, <code>seekable() -&gt; True</code>,
+<code>writable() -&gt; False</code>, <code>close()</code>, wrapped in <code>io.BufferedReader(...,
+buffer_size=buffer_size)</code> inside a context manager:</p>
+<ol>
+<li><strong>Size determination</strong>:</li>
+<li>If <code>size is None</code>: call <code>HEAD /v1/objects/{key}</code> (<code>ObjectNotFoundError</code> on
+     <code>404</code>) to obtain <code>total_size = info.size</code>.</li>
+<li>If <code>size is not None</code>: validate <code>type(size) is int and size &gt;= 0</code>
+     (<code>ValueError</code>) and set <code>total_size = size</code>.</li>
+<li><strong>0-byte objects and 0-byte reads</strong>: When <code>total_size == 0</code>,
+   <code>pos &gt;= total_size</code>, or <code>requested == 0</code>, <code>read()</code> returns <code>b""</code> immediately
+   with <strong>zero</strong> HTTP <code>Range</code> requests (never triggers HTTP <code>416</code> on empty
+   blobs).</li>
+<li><strong>Range window math</strong>: On non-empty read at offset <code>pos &lt; total_size</code>,
+   compute <code>end = min(pos + max(requested, buffer_size), total_size) - 1</code> and
+   issue <code>GET /v1/objects/{key}</code> with <code>Range: bytes={pos}-{end}</code>:</li>
+<li><code>206 Partial Content</code>: verify <code>Content-Range</code> starts at <code>pos</code> (else
+     <code>StorageError</code>), read at most <code>end - pos + 1</code> bytes, advance <code>pos</code>.</li>
+<li><code>200 OK</code> (server ignored <code>Range</code>): stream-discard the first <code>pos</code> bytes in
+     chunks (never buffering the whole object), read at most
+     <code>min(end - pos + 1, total_size - pos)</code> bytes, close the connection, and
+     advance <code>pos</code>.</li>
+<li><code>416 Range Not Satisfiable</code> (e.g., caller-supplied <code>size</code> exceeded true
+     object size): raise <code>StorageError</code> (matching <code>STOR-OPS-038</code>).</li>
+<li><code>404 Not Found</code>: raise <code>ObjectNotFoundError</code>.</li>
+<li>Unverified range reads: matches <code>STOR-OPS-040</code> (no whole-blob SHA-256).</li>
+</ol>
+<h3 id="presigned-redirect-security-rule-allow_presigned_redirects">Presigned Redirect Security Rule (<code>allow_presigned_redirects</code>)</h3>
+<ul>
+<li>Default <code>allow_presigned_redirects=False</code>: any <code>3xx</code> proxy response raises
+  <code>StorageError</code>.</li>
+<li>When <code>allow_presigned_redirects=True</code>:</li>
+<li>Allowed ONLY on <code>GET</code> (<code>get_bytes</code>, <code>get_stream</code>, <code>open_reader</code>) for
+    <code>307</code> / <code>302</code> with an absolute <code>https://</code> <code>Location</code> URL (or <code>http://</code> only
+    when <code>allow_http=True</code>), zero embedded <code>userinfo</code> (<code>StorageError</code> if
+    present), max <strong>1</strong> hop.</li>
+<li><code>allowed_redirect_hosts</code>: rejects bare <code>str</code>/<code>bytes</code> (<code>TypeError</code>) and
+    empty or dot-only entries (<code>StorageConfigError</code>). Normalizes entries and
+    target host lowercase without trailing <code>.</code>, matching ONLY exact host or
+    DNS label-boundary suffix (<code>host == norm or host.endswith("." + norm)</code>),
+    raising <code>StorageError</code> on mismatch (documented: omitting
+    <code>allowed_redirect_hosts</code> trusts the proxy's <code>Location</code> host, with residual
+    blind-SSRF risk if the proxy is compromised).</li>
+<li><strong>Complete header stripping</strong>: the redirected fetch builds a <strong>fresh
+    request carrying ZERO proxy or caller headers</strong> (no <code>Authorization</code>, no
+    <code>X-Kirin-Protocol-Version</code>, no <code>Cookie</code>, no custom caller <code>headers</code>) —
+    forwarding ONLY <code>Range</code> when issuing a range read! Always uses the
+    validated <code>ssl_context</code> for HTTPS redirect targets.</li>
+<li>Metadata headers (<code>ETag</code>, <code>X-Kirin-Version</code>, <code>Last-Modified</code>) are preserved
+    from the <code>307</code> response when absent on the redirected data response.</li>
+</ul>
+<h3 id="httpproxybackend-class-signature-protocol-conformance"><code>HttpProxyBackend</code> Class Signature &amp; Protocol Conformance</h3>
+<pre><code class="language-python">class HttpProxyBackend:
+    &quot;&quot;&quot;Pure-stdlib HTTPS StorageBackend over Kirin Wire Protocol v1.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        base_url: str,
+        *,
+        token_provider: TokenSource | None = None,
+        headers: HeadersSource | None = None,
+        timeout_seconds: float = DEFAULT_PROXY_TIMEOUT_SECONDS,
+        allow_http: bool = False,
+        allow_presigned_redirects: bool = False,
+        allowed_redirect_hosts: Collection[str] | None = None,
+        ssl_context: ssl.SSLContext | None = None,
+    ) -&gt; None: ...
+
+    @property
+    def root_uri(self) -&gt; str:
+        &quot;&quot;&quot;Sanitized base_url (no userinfo, query, fragment, or trailing slash).&quot;&quot;&quot;
+        ...
+
+    def __repr__(self) -&gt; str:
+        &quot;&quot;&quot;Return f'HttpProxyBackend(root_uri={self.root_uri!r})'.&quot;&quot;&quot;
+        ...
+</code></pre>
+<ul>
+<li><strong>Entry &amp; TLS validation</strong>: Constructor calls <code>validate_ssl_context()</code>
+  whenever <code>ssl_context is not None</code> (defaulting to
+  <code>ssl.create_default_context()</code>). Every method validates <code>key</code> via
+  <code>validate_storage_key()</code>, <code>prefix</code> via <code>validate_storage_prefix()</code>,
+  <code>chunk_size</code>/<code>buffer_size</code> in <code>[1, MAX_CHUNK_SIZE]</code>, <code>max_bytes &gt;= 1</code>,
+  <code>size &gt;= 0</code>, and non-empty <code>ObjectVersion</code> at entry to <code>put_if_match()</code>
+  (exact parity with <code>ObstoreBackend</code>).</li>
+<li><strong>Connection model</strong>: Opens a fresh <code>http.client.HTTPSConnection</code> /
+  <code>HTTPConnection</code> per operation (thread-safe across concurrent <code>Catalog</code> /
+  <code>Dataset</code> callers; always closed in <code>finally</code>).</li>
+<li><strong>Warning on <code>allow_http=True</code></strong>: Emits <code>logger.warning</code> naming
+  <code>allow_http=True</code> and sanitized <code>root_uri</code> (explicitly noting cleartext
+  bearer token risk when <code>token_provider</code> is also set).</li>
+<li><strong>Error body hygiene &amp; JSON parsing</strong>: Never buffers unbounded error bodies
+  (discards 4xx/5xx bodies cleanly). Translates any <code>CorruptManifestError</code> /
+  <code>UnsupportedFormatError</code> / <code>ValueError</code> / <code>UnicodeDecodeError</code> from
+  <code>parse_strict_json()</code> on proxy list/delete responses into <code>StorageError</code>
+  (scrubbed, <code>from None</code>). Maps HTTP <code>400</code> to <code>InvalidPathError</code> ONLY when the
+  response header <code>X-Kirin-Error</code> equals <code>"invalid_path"</code>, otherwise
+  <code>StorageError</code>.</li>
+</ul>
+<h2 id="error-handling">Error Handling</h2>
+<p>Reuses existing <code>kirin.exceptions</code> classes (zero new exception types):</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Exception</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Non-HTTPS URL/endpoint without <code>allow_http=True</code>, embedded <code>userinfo</code>/query/fragment, <code>GET</code> with <code>body</code>, invalid <code>ssl_context</code>, invalid preset account/region, mutually exclusive preset args, missing command executable, both <code>session</code> and <code>profile</code></td>
+<td><code>StorageConfigError</code></td>
+</tr>
+<tr>
+<td>Bare <code>str</code>/<code>bytes</code> for <code>CommandCredentialProvider(command=...)</code> or <code>allowed_redirect_hosts</code></td>
+<td><code>TypeError</code></td>
+</tr>
+<tr>
+<td>Empty/invalid <code>command</code> elements, invalid <code>timeout_seconds &lt;= 0</code>, invalid <code>provider</code>, invalid <code>duration_seconds</code>, invalid <code>conditional_put</code>, CR/LF/NUL in headers or bearer token, invalid <code>chunk_size</code>/<code>buffer_size</code>/<code>max_bytes</code>/<code>size</code>, empty <code>ObjectVersion</code></td>
+<td><code>ValueError</code></td>
+</tr>
+<tr>
+<td>HTTP <code>401</code>/<code>403</code>, redirect on credential vendor, non-zero command exit / timeout, malformed/expired credential payload, unknown <code>Version != 1</code>, missing SDK credentials</td>
+<td><code>StorageAuthError</code></td>
+</tr>
+<tr>
+<td>Credential response or command stdout &gt; <code>64 KiB</code>, <code>get_bytes</code> &gt; <code>max_bytes</code>, list page &gt; <code>16 MiB</code>, HTTP <code>413</code></td>
+<td><code>PayloadTooLargeError</code></td>
+</tr>
+<tr>
+<td>Proxy HTTP <code>404</code> (<code>head</code>/<code>get</code>/<code>delete(missing_ok=False)</code>), <code>delete_many(missing_ok=False)</code> with non-empty <code>missing</code></td>
+<td><code>ObjectNotFoundError</code></td>
+</tr>
+<tr>
+<td>Proxy HTTP <code>409</code>/<code>412</code> on <code>put_if_absent</code></td>
+<td><code>ObjectAlreadyExistsError</code></td>
+</tr>
+<tr>
+<td>Proxy HTTP <code>404</code>/<code>409</code>/<code>412</code> on <code>put_if_match</code></td>
+<td><code>PreconditionFailedError</code></td>
+</tr>
+<tr>
+<td>Proxy HTTP <code>501</code></td>
+<td><code>StorageNotSupportedError</code></td>
+</tr>
+<tr>
+<td>Client-side invalid key/prefix, or proxy HTTP <code>400</code> with <code>X-Kirin-Error: invalid_path</code></td>
+<td><code>InvalidPathError</code></td>
+</tr>
+<tr>
+<td>Missing optional cloud SDK (<code>boto3</code>, <code>google-auth</code>, <code>azure-identity</code>)</td>
+<td><code>ImportError</code></td>
+</tr>
+<tr>
+<td>Proxy HTTP <code>400</code> (other), <code>416</code>, <code>5xx</code>, <code>3xx</code> when redirects disabled, disallowed redirect host, malformed proxy JSON, invalid <code>ETag</code>/<code>X-Kirin-Version</code> header, pagination cursor cycle/limit overflow, network/TLS/timeout error</td>
+<td><code>StorageError</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong>Core (zero new required dependencies)</strong>: <code>kirin.storage</code> (<code>StorageBackend</code>,
+  <code>types</code>, <code>layout</code>, <code>sanitize</code>, <code>canonical_json</code>), <code>kirin.exceptions</code>,
+  <code>loguru</code>, and Python standard library (<code>collections.abc</code>, <code>contextlib</code>,
+  <code>datetime</code>, <code>http.client</code>, <code>io</code>, <code>json</code>, <code>math</code>, <code>os</code>, <code>pathlib</code>, <code>re</code>,
+  <code>selectors</code>, <code>shutil</code>, <code>ssl</code>, <code>subprocess</code>, <code>sys</code>, <code>threading</code>, <code>time</code>,
+  <code>typing</code>, <code>urllib.parse</code>, <code>urllib.request</code>).</li>
+<li><strong>Optional extras</strong> (lazy imports inside <code>kirin.auth.cloud</code> only):
+  <code>boto3</code> (<code>kirin[aws]</code>), <code>google-auth</code> + <code>requests</code> (<code>kirin[gcp]</code>),
+  <code>azure-identity</code> (<code>kirin[azure]</code>).</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+<li><a href="../../storage-backend/LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../../python-api/LLD/">Python Library API LLD</a></li>
+<li><a href="../credential-providers-EARS/">Credential Providers EARS</a></li>
+<li><a href="../http-proxy-backend-EARS/">HTTP Proxy Backend EARS</a></li>
+<li><a href="../auth-security-EARS/">Auth Security EARS</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

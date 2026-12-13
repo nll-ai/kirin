@@ -1,0 +1,714 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Materialization - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#materialization-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Materialization - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#staged-placement-copy_or_reflink-materializationsymlinkguard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Staged Placement (copy_or_reflink &amp; MaterializationSymlinkGuard)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commit-checkout-materialize_commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit Checkout (materialize_commit)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lazy-local-view-localfileview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lazy Local View (LocalFileView)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="materialization-ears">Materialization - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="staged-placement-copy_or_reflink-materializationsymlinkguard">Staged Placement (<code>copy_or_reflink</code> &amp; <code>MaterializationSymlinkGuard</code>)</h2>
+<ul>
+<li>[x] <strong>CACHE-MAT-001</strong>: When <code>MaterializationSymlinkGuard.check_dest_root</code>
+  validates a valid <code>dest_dir</code>, the system shall create <code>dest_dir</code> if absent
+  and return the canonical <code>dest_root</code>.</li>
+<li>[x] <strong>CACHE-MAT-030</strong>: If <code>MaterializationSymlinkGuard.check_dest_root</code>
+  receives a <code>dest_dir</code> that is a symlink, a Windows junction, or an existing
+  non-directory path, then the system shall raise <code>InvalidPathError</code>.</li>
+<li>[x] <strong>CACHE-MAT-002</strong>: When <code>MaterializationSymlinkGuard.check_target</code>
+  validates a normalized relative path under <code>dest_root</code>, the system shall walk
+  every component from <code>dest_root</code> downward (using <code>O_NOFOLLOW | O_DIRECTORY</code>
+  <code>dir_fd</code> traversal on POSIX where supported), raising <code>InvalidPathError</code> if
+  any component is a symlink or Windows junction or resolves outside
+  <code>dest_root</code>.</li>
+<li>[x] <strong>CACHE-MAT-003</strong>: When <code>MaterializationSymlinkGuard.verify_published</code>
+  checks a published <code>target</code>, the system shall verify <code>target</code> is neither a
+  symlink nor a Windows junction and resolves inside <code>dest_root</code>.</li>
+<li>[x] <strong>CACHE-MAT-004</strong>: If <code>MaterializationSymlinkGuard.verify_published</code>
+  detects a symlink, junction, or path resolving outside <code>dest_root</code>, then the
+  system shall unlink <code>target</code> and raise <code>InvalidPathError</code>.</li>
+<li>[x] <strong>CACHE-MAT-005</strong>: When <code>copy_or_reflink(src, dst, mode=...,
+  overwrite=...)</code> stages a file for any <code>LinkMode</code>, the system shall populate a
+  fresh sibling <code>.kirin-mat-&lt;uuid4_hex&gt;</code> temp file inside <code>dst.parent</code>, never
+  open or truncate <code>dst</code> directly, publish atomically (<code>os.replace</code> for
+  <code>overwrite=True</code>; POSIX <code>os.link</code>+<code>os.unlink</code> or <code>renameat2(RENAME_NOREPLACE)</code>
+  fallback or Windows <code>os.rename</code> for <code>overwrite=False</code>, raising
+  <code>FileExistsError</code> on race), and unlink the temp file in <code>finally</code> on any
+  error.</li>
+<li>[x] <strong>CACHE-MAT-006</strong>: When <code>copy_or_reflink</code> runs with <code>mode="auto"</code> or
+  <code>mode="reflink"</code>, the system shall attempt CoW reflink (<code>clonefile</code> with
+  <code>CLONE_NOFOLLOW</code> on macOS, <code>FICLONE</code> on Linux), unlink any created temp path
+  on unsupported errno (<code>EXDEV</code>, <code>ENOTSUP</code>, <code>EOPNOTSUPP</code>, <code>EINVAL</code>, <code>EPERM</code>,
+  <code>ENOSYS</code>) or Windows, and fall back to <code>"copy"</code> under <code>mode="auto"</code> or raise
+  <code>CacheError</code> under <code>mode="reflink"</code>.</li>
+<li>[x] <strong>CACHE-MAT-007</strong>: If <code>copy_or_reflink</code> encounters <code>ENOENT</code> reading
+  <code>src</code> (concurrent eviction), then the system shall unlink any temp path and
+  propagate <code>FileNotFoundError</code>.</li>
+<li>[x] <strong>CACHE-MAT-031</strong>: If <code>copy_or_reflink</code> encounters any other <code>OSError</code>
+  (such as <code>ENOSPC</code> or <code>EACCES</code>), then the system shall unlink any temp path
+  and propagate that <code>OSError</code>.</li>
+<li>[x] <strong>CACHE-MAT-008</strong>: When <code>copy_or_reflink</code> runs with <code>mode="hardlink"</code>,
+  the system shall set <code>src</code> read-only (<code>0o400</code> on POSIX), call
+  <code>os.link(src, tmp_path)</code> (mapping <code>EXDEV</code>, <code>ENOTSUP</code>, <code>EOPNOTSUPP</code>, <code>EPERM</code>,
+  and <code>EMLINK</code> to <code>CacheError</code>), verify via <code>fstat</code> that <code>src</code> and <code>tmp_path</code>
+  share <code>(st_ino, st_dev)</code> with <code>(st_mode &amp; 0o222) == 0</code>, and unlink <code>tmp_path</code>
+  and fall back to <code>"copy"</code> if that <code>fstat</code> verification fails.</li>
+</ul>
+<h2 id="commit-checkout-materialize_commit">Commit Checkout (<code>materialize_commit</code>)</h2>
+<ul>
+<li>[x] <strong>CACHE-MAT-010</strong>: If <code>materialize_commit</code> receives invalid <code>link_mode</code>
+  (not in <code>("auto", "copy", "reflink", "hardlink")</code>), non-<code>bool</code> <code>overwrite</code>,
+  or <code>cache is not None</code> with <code>root_uri is None</code>, then the system shall raise
+  <code>ValueError</code>.</li>
+<li>[x] <strong>CACHE-MAT-032</strong>: If <code>materialize_commit</code> is called with
+  <code>link_mode == "hardlink"</code> while <code>cache is not None</code> and
+  <code>cache.config.verify_on_hit != "sha256"</code>, then the system shall raise
+  <code>CacheError</code>.</li>
+<li>[x] <strong>CACHE-MAT-011</strong>: When <code>materialize_commit</code> receives a <code>paths</code> subset,
+  the system shall normalize and deduplicate every path and raise
+  <code>CommitFileNotFoundError</code> before creating or writing any file if any
+  requested path is absent from <code>commit.files</code>.</li>
+<li>[x] <strong>CACHE-MAT-012</strong>: When <code>materialize_commit</code> executes pre-flight checks,
+  the system shall call <code>MaterializationSymlinkGuard.check_target(dest_root,
+  rel_path)</code> for every selected path (raising <code>InvalidPathError</code> on violation),
+  shall raise <code>FileExistsError</code> when <code>overwrite=False</code> and
+  <code>os.path.lexists(target)</code> is <code>True</code> before writing any file, and shall
+  re-check <code>check_target</code> after creating parent directories for each file.</li>
+<li>[x] <strong>CACHE-MAT-013</strong>: When <code>materialize_commit</code> stages a file with
+  <code>cache is not None</code>, the system shall call <code>cache.get_or_fetch_blob</code> and
+  <code>copy_or_reflink</code>, increment <code>cache_hits += int(hit)</code> and <code>cache_misses +=
+  int(not hit)</code>, call <code>MaterializationSymlinkGuard.verify_published</code>, and
+  return a <code>MaterializeReport</code> with <code>dest_dir</code>, <code>commit_hash</code>, sorted
+  <code>MappingProxyType</code> <code>files</code>, <code>cache_hits</code>, <code>cache_misses</code>, and <code>total_bytes</code>
+  equal to the sum of materialized file sizes.</li>
+<li>[x] <strong>CACHE-MAT-014</strong>: If the cached staging branch of <code>materialize_commit</code>
+  raises <code>IntegrityError</code>, <code>StorageError</code>, <code>CachePermissionError</code>,
+  <code>InvalidPathError</code>, <code>FileExistsError</code>, or an explicit
+  <code>link_mode="reflink"</code>/<code>"hardlink"</code> <code>CacheError</code>, then the system shall
+  re-raise that exception immediately before any retry or fallback.</li>
+<li>[x] <strong>CACHE-MAT-015</strong>: If the cached staging branch of <code>materialize_commit</code>
+  raises a non-<code>StorageError</code> <code>FileNotFoundError</code>, then the system shall retry
+  once and on a second <code>FileNotFoundError</code> (or on <code>CacheEntryTooLargeError</code> or
+  cache-local <code>OSError</code>) log a <code>loguru</code> warning, fall back to
+  <code>blob_store.download_verified(entry.hash, entry.size, target,
+  overwrite=overwrite)</code>, increment <code>cache_misses += 1</code>, and run
+  <code>verify_published</code>.</li>
+<li>[x] <strong>CACHE-MAT-016</strong>: When <code>materialize_commit</code> runs with <code>cache=None</code>, the
+  system shall download each selected file via
+  <code>blob_store.download_verified(entry.hash, entry.size, target,
+  overwrite=overwrite)</code>, increment <code>cache_misses += 1</code>, run
+  <code>verify_published</code>, and return <code>MaterializeReport</code>.</li>
+</ul>
+<h2 id="lazy-local-view-localfileview">Lazy Local View (<code>LocalFileView</code>)</h2>
+<ul>
+<li>[x] <strong>CACHE-MAT-020</strong>: If <code>LocalFileView</code> is constructed with
+  <code>link_mode="hardlink"</code> or with <code>cache is not None</code> and <code>root_uri is None</code>,
+  then the system shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>CACHE-MAT-021</strong>: When <code>LocalFileView.__enter__</code> runs, the system shall
+  create a private <code>0o700</code> staging directory via
+  <code>tempfile.mkdtemp(prefix="kirin-view-")</code> and return the active
+  <code>LocalFileView</code> (including for commits with zero files).</li>
+<li>[x] <strong>CACHE-MAT-022</strong>: When <code>LocalFileView.__exit__</code> runs, the system shall
+  remove only the temporary staging directory via <code>shutil.rmtree</code> (logging a
+  <code>loguru</code> warning on cleanup error rather than masking any body exception) and
+  leave persistent <code>LocalCache</code> entries intact.</li>
+<li>[x] <strong>CACHE-MAT-023</strong>: If a caller accesses <code>view[...]</code> or
+  <code>materialize_all()</code> before <code>__enter__</code> or after <code>__exit__</code>, or attempts to
+  re-enter an already entered or exited <code>LocalFileView</code>, then the system shall
+  raise <code>RuntimeError</code>.</li>
+<li>[x] <strong>CACHE-MAT-024</strong>: While <code>LocalFileView</code> is active, the system shall
+  perform zero downloads on <code>len(view)</code> (equals <code>len(commit.files)</code>),
+  <code>iter(view)</code> / <code>view.keys()</code> (sorted logical paths), <code>path in view</code> (<code>False</code>
+  on non-<code>str</code> or invalid path), and <code>view.materialized_paths()</code>, and shall
+  lazily stage every file in <code>commit.files</code> on <code>view.values()</code>, <code>view.items()</code>
+  (matching <code>keys()</code> 1-for-1), and <code>view.materialize_all()</code>.</li>
+<li>[x] <strong>CACHE-MAT-025</strong>: When <code>view[logical_path]</code> is accessed inside an active
+  <code>LocalFileView</code>, the system shall map non-<code>str</code> keys, <code>InvalidPathError</code>, or
+  absent paths to <code>KeyError</code>, serialize concurrent lookups via a per-view
+  <code>threading.Lock</code>, stage the file once under <code>&lt;staging_dir&gt;/&lt;normalized_path&gt;</code>
+  via <code>materialize_commit</code>, and return the cached <code>Path</code> on repeated lookups.</li>
+<li>[x] <strong>CACHE-MAT-026</strong>: Where <code>LocalFileView</code> runs on POSIX, the system shall
+  register an <code>os.register_at_fork(after_in_child=...)</code> hook that
+  re-initializes the registry lock without acquiring the parent lock and marks
+  all inherited views inactive so child processes never remove the parent's
+  staging directory.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Local Cache &amp; File Materialization LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

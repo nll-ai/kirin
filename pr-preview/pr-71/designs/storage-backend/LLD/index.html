@@ -1,0 +1,2823 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+        <link rel="prev" href="../../../high-level-design/">
+      
+      
+        <link rel="next" href="../../commit-engine/LLD/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Storage Backend - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#storage-backend-on-disk-format-low-level-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Storage Backend
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#on-disk-format-format-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On-Disk Format (Format v1)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="On-Disk Format (Format v1)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#directory-and-key-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Directory and Key Layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-dataset-name-and-logical-path-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key, Dataset Name, and Logical Path Rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#strict-json-parsing-timestamp-grammar-and-canonical-commit-hashing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict JSON Parsing, Timestamp Grammar, and Canonical Commit Hashing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Strict JSON Parsing, Timestamp Grammar, and Canonical Commit Hashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#strict-rfc-8259-json-parsing-parse_strict_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict RFC 8259 JSON Parsing (parse_strict_json)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timestamp-grammar-utc_now-format_utc_timestamp-parse_utc_timestamp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timestamp Grammar (utc_now / format_utc_timestamp / parse_utc_timestamp)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#canonical-commit-hash-derivation-rfc-8785-jcs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Canonical Commit-Hash Derivation (RFC 8785 JCS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#json-schemas-typed-manifest-models-kirinstoragemanifests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Schemas &amp; Typed Manifest Models (kirin.storage.manifests)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="JSON Schemas &amp; Typed Manifest Models (kirin.storage.manifests)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#datasetsdataset_nameheadjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datasets/&lt;dataset_name&gt;/head.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasetsdataset_namecommitscommit_hashjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datasets/&lt;dataset_name&gt;/commits/&lt;commit_hash&gt;.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manifest-dataclasses-validator-signatures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifest Dataclasses &amp; Validator Signatures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-models-kirinstoragetypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Models (kirin.storage.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Models (kirin.storage.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#objectversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObjectVersion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#objectinfo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObjectInfo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#getresponse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GetResponse
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#listdelimiterresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ListDelimiterResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conversion-helpers-kirinstorageobstore_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conversion Helpers (kirin.storage.obstore_backend)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#objectversion-population-matrix-by-method-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObjectVersion Population Matrix by Method &amp; Backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storagebackend-protocol-kirinstoragebackend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StorageBackend Protocol (kirin.storage.backend)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obstorebackend-design-kirinstorageobstore_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObstoreBackend Design (kirin.storage.obstore_backend)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ObstoreBackend Design (kirin.storage.obstore_backend)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#trust-boundary-uri-sanitization-and-input-resolution-resolve_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trust Boundary, URI Sanitization, and Input Resolution (resolve_backend)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#uri-error-scrubbing-kirinstoragesanitize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        URI &amp; Error Scrubbing (kirin.storage.sanitize)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#symlink-containment-for-localstore-localsymlinkguard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Symlink Containment for LocalStore (LocalSymlinkGuard)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#updateversion-construction-for-obstore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UpdateVersion Construction for obstore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#atomic-cas-strategy-put_if_match" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Atomic CAS Strategy (put_if_match)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backend-cas-diagnostic-kirinstoragediagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend CAS Diagnostic (kirin.storage.diagnostics)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#streaming-transfers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streaming Transfers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#listing-and-deletion-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listing and Deletion Semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#on-disk-format-format-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On-Disk Format (Format v1)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="On-Disk Format (Format v1)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#directory-and-key-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Directory and Key Layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#key-dataset-name-and-logical-path-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key, Dataset Name, and Logical Path Rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#strict-json-parsing-timestamp-grammar-and-canonical-commit-hashing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict JSON Parsing, Timestamp Grammar, and Canonical Commit Hashing
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Strict JSON Parsing, Timestamp Grammar, and Canonical Commit Hashing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#strict-rfc-8259-json-parsing-parse_strict_json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict RFC 8259 JSON Parsing (parse_strict_json)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#timestamp-grammar-utc_now-format_utc_timestamp-parse_utc_timestamp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timestamp Grammar (utc_now / format_utc_timestamp / parse_utc_timestamp)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#canonical-commit-hash-derivation-rfc-8785-jcs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Canonical Commit-Hash Derivation (RFC 8785 JCS)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#json-schemas-typed-manifest-models-kirinstoragemanifests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        JSON Schemas &amp; Typed Manifest Models (kirin.storage.manifests)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="JSON Schemas &amp; Typed Manifest Models (kirin.storage.manifests)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#datasetsdataset_nameheadjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datasets/&lt;dataset_name&gt;/head.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datasetsdataset_namecommitscommit_hashjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datasets/&lt;dataset_name&gt;/commits/&lt;commit_hash&gt;.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#manifest-dataclasses-validator-signatures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifest Dataclasses &amp; Validator Signatures
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-models-kirinstoragetypes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data Models (kirin.storage.types)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data Models (kirin.storage.types)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#objectversion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObjectVersion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#objectinfo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObjectInfo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#getresponse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GetResponse
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#listdelimiterresult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ListDelimiterResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conversion-helpers-kirinstorageobstore_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conversion Helpers (kirin.storage.obstore_backend)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#objectversion-population-matrix-by-method-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObjectVersion Population Matrix by Method &amp; Backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storagebackend-protocol-kirinstoragebackend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        StorageBackend Protocol (kirin.storage.backend)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#obstorebackend-design-kirinstorageobstore_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ObstoreBackend Design (kirin.storage.obstore_backend)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ObstoreBackend Design (kirin.storage.obstore_backend)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#trust-boundary-uri-sanitization-and-input-resolution-resolve_backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trust Boundary, URI Sanitization, and Input Resolution (resolve_backend)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#uri-error-scrubbing-kirinstoragesanitize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        URI &amp; Error Scrubbing (kirin.storage.sanitize)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#symlink-containment-for-localstore-localsymlinkguard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Symlink Containment for LocalStore (LocalSymlinkGuard)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#updateversion-construction-for-obstore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        UpdateVersion Construction for obstore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#atomic-cas-strategy-put_if_match" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Atomic CAS Strategy (put_if_match)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#backend-cas-diagnostic-kirinstoragediagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend CAS Diagnostic (kirin.storage.diagnostics)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#streaming-transfers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Streaming Transfers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#listing-and-deletion-semantics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listing and Deletion Semantics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="storage-backend-on-disk-format-low-level-design">Storage Backend &amp; On-Disk Format - Low-Level Design</h1>
+<p><strong>Created</strong>: 2026-12-11
+<strong>HLD Link</strong>: ../../high-level-design.md</p>
+<h2 id="overview">Overview</h2>
+<p>This document specifies Kirin's foundation layer: the <code>StorageBackend</code>
+protocol, its default <code>ObstoreBackend</code> implementation (wrapping <code>obstore</code> /
+Apache Arrow's Rust <code>object_store</code>), URI and credential resolution, streaming
+I/O, atomic conditional writes (including local filesystem CAS emulation),
+strict JSON/manifest parsing and serialization, canonical commit-hash
+derivation, and the on-disk Format v1 repository layout.</p>
+<p>All higher layers (<code>BlobStore</code>, <code>CommitEngine</code>, <code>LocalCache</code>, and the public
+Python API) depend strictly on this contract and never import <code>obstore</code>
+directly.</p>
+<h2 id="context">Context</h2>
+<p>Per the <a href="../../../high-level-design/">High-Level Design</a>:</p>
+<ul>
+<li>Kirin uses a pure-Python core backed by <code>obstore</code> (Decision 1).</li>
+<li>Blobs live at hash-only paths, commits are immutable JSON manifests with
+  deterministic canonical hashes, and dataset heads update via compare-and-swap
+  (Decision 2).</li>
+<li>Logical paths in manifests support NFC-normalized POSIX relative paths with
+  cross-platform safety and case-folded uniqueness (Decision 3).</li>
+<li>Large files stream in chunks without loading whole files into RAM, with
+  verified integrity checks (Decision 4).</li>
+<li>Catalog garbage collection requires quiescence, lists <code>blobs/</code> before
+  <code>datasets/</code>, and evaluates the grace window strictly against backend
+  <code>ObjectInfo.last_modified</code> timestamps (Decision 6).</li>
+<li>Repositories are addressed by privileged URI + <code>storage_options</code> (excluding
+  default <code>http://</code>/<code>https://</code> routing) or by injecting an already-built store
+  or backend, with strict credential scrubbing (Decision 7).</li>
+</ul>
+<h2 id="component-architecture">Component Architecture</h2>
+<pre><code class="language-text">┌───────────────────────────────────────────────────────────────────┐
+│  Callers: BlobStore, CommitEngine, LocalCache                     │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │ uses only StorageBackend protocol
+┌───────────────────────────────▼───────────────────────────────────┐
+│  kirin.storage (pure Python — zero obstore imports)               │
+│  - backend.py: StorageBackend Protocol                            │
+│  - types.py: ObjectVersion, ObjectInfo, GetResponse,              │
+│              ListDelimiterResult                                  │
+│  - layout.py: key builders, validators, normalize_logical_path()  │
+│  - canonical_json.py: RFC 8785 (JCS) serializer, strict parser,   │
+│                       compute_commit_hash()                       │
+│  - manifests.py: HeadManifest, CommitManifest, FileEntry,         │
+│                  parse/serialize helpers                          │
+│  - sanitize.py: sanitize_uri(), scrub_error_text()                │
+│  - diagnostics.py: verify_cas_support()                           │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+┌───────────────────────────────▼───────────────────────────────────┐
+│  kirin.storage.obstore_backend (only module importing obstore)    │
+│  - ObstoreBackend (implements StorageBackend)                     │
+│  - resolve_backend(root, storage_options) -&gt; StorageBackend       │
+│  - from_obstore_meta(), from_obstore_put_result()                 │
+│  - LocalCasLock: per-repo .kirin-locks/ OS lock + thread lock     │
+│  - LocalSymlinkGuard: component-wise no-symlink containment check │
+│  - ObstoreStreamReader: context-managed chunked reader            │
+└───────────────────────────────────────────────────────────────────┘
+</code></pre>
+<p><code>kirin.storage.__init__</code> re-exports <code>resolve_backend</code> lazily (or directly from
+<code>obstore_backend</code>) while <code>kirin.storage.backend</code> remains completely free of
+<code>obstore</code> imports.</p>
+<h2 id="on-disk-format-format-v1">On-Disk Format (Format v1)</h2>
+<h3 id="directory-and-key-layout">Directory and Key Layout</h3>
+<p>All keys are relative to the catalog root prefix configured on the backend:</p>
+<pre><code class="language-text">&lt;root&gt;/
+├── blobs/
+│   └── &lt;sha256[:2]&gt;/
+│       └── &lt;sha256[2:]&gt;             # Immutable raw bytes (no filename)
+├── datasets/
+│   └── &lt;dataset_name&gt;/
+│       ├── head.json                # Bounded (&lt;=64 KiB) CAS metadata record
+│       └── commits/
+│           └── &lt;commit_hash&gt;.json   # Immutable snapshot manifest
+├── .kirin-locks/                    # Local filesystem only (internal)
+│   └── &lt;sha256(key)&gt;.lock           # Never listed, never synced to cloud
+└── .kirin-probe/                    # Ephemeral diagnostic scratch prefix
+    └── &lt;uuid4_hex&gt;                  # Excluded from listings; cleaned up
+</code></pre>
+<p>Key construction helpers (in <code>kirin.storage.layout</code>). Every parameterized
+builder validates its inputs via <code>validate_sha256()</code> or
+<code>validate_dataset_name()</code> before formatting:</p>
+<table>
+<thead>
+<tr>
+<th>Helper</th>
+<th>Input Validation</th>
+<th>Output Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blob_key(sha256_hex)</code></td>
+<td><code>validate_sha256(sha256_hex)</code></td>
+<td><code>blobs/{h[:2]}/{h[2:]}</code></td>
+</tr>
+<tr>
+<td><code>blobs_prefix()</code></td>
+<td>none</td>
+<td><code>blobs</code></td>
+</tr>
+<tr>
+<td><code>datasets_prefix()</code></td>
+<td>none</td>
+<td><code>datasets</code></td>
+</tr>
+<tr>
+<td><code>dataset_prefix(name)</code></td>
+<td><code>validate_dataset_name(name)</code></td>
+<td><code>datasets/{name}</code> (reserved for dataset-scoped inspection/utilities)</td>
+</tr>
+<tr>
+<td><code>head_key(name)</code></td>
+<td><code>validate_dataset_name(name)</code></td>
+<td><code>datasets/{name}/head.json</code></td>
+</tr>
+<tr>
+<td><code>commits_prefix(name)</code></td>
+<td><code>validate_dataset_name(name)</code></td>
+<td><code>datasets/{name}/commits</code></td>
+</tr>
+<tr>
+<td><code>commit_key(name, commit_hash)</code></td>
+<td><code>validate_dataset_name</code> + <code>validate_sha256</code></td>
+<td><code>datasets/{name}/commits/{commit_hash}.json</code></td>
+</tr>
+<tr>
+<td><code>probe_key(token)</code></td>
+<td><code>re.fullmatch(r"[0-9a-f]{32}", token)</code></td>
+<td><code>.kirin-probe/{token}</code></td>
+</tr>
+<tr>
+<td><code>is_mutable_head_key(key)</code></td>
+<td>none</td>
+<td><code>True</code> iff key matches <code>datasets/&lt;valid_name&gt;/head.json</code></td>
+</tr>
+<tr>
+<td><code>is_internal_hidden_path(path)</code></td>
+<td>none</td>
+<td><code>True</code> iff first segment after <code>rstrip(". ").casefold()</code> is <code>.kirin-locks</code> or <code>.kirin-probe</code></td>
+</tr>
+<tr>
+<td><code>matches_segment_prefix(path, prefix)</code></td>
+<td>none</td>
+<td><code>True</code> iff <code>prefix is None</code> or <code>path == prefix</code> or <code>path.startswith(prefix + "/")</code></td>
+</tr>
+</tbody>
+</table>
+<p>Reserved internal top-level prefixes:</p>
+<ul>
+<li><code>.kirin-locks</code>: used exclusively by <code>ObstoreBackend</code> for <code>LocalStore</code> CAS
+  locking. Rejected by <code>validate_storage_key()</code> for normal storage operations
+  and excluded from <code>list_prefix()</code> and <code>list_with_delimiter()</code>.</li>
+<li><code>.kirin-probe</code>: used exclusively for ephemeral internal probes
+  (<code>verify_cas_support()</code> and catalog GC's backend-clock probe). Allowed by
+  <code>validate_storage_key()</code> so any <code>StorageBackend</code> implementation works
+  uniformly, excluded from <code>list_prefix()</code> and <code>list_with_delimiter()</code>
+  (invisible to GC and catalog scans), and always deleted in <code>finally</code>.</li>
+</ul>
+<h3 id="key-dataset-name-and-logical-path-rules">Key, Dataset Name, and Logical Path Rules</h3>
+<p>All string validators first require <code>type(s) is str</code> (else <code>TypeError</code>), then
+verify strict UTF-8 encodability (<code>s.encode("utf-8", errors="strict")</code>, mapping
+<code>UnicodeEncodeError</code> to <code>InvalidPathError</code>) and reject any character whose
+Unicode general category is in <code>{"Cc", "Cf", "Cs"}</code> (blocking <code>0x00</code>–<code>0x1F</code>,
+<code>0x7F</code> DEL, <code>0x80</code>–<code>0x9F</code> C1 controls, Unicode bidirectional overrides/isolates,
+BOM <code>U+FEFF</code>, and lone UTF-16 surrogates).</p>
+<ol>
+<li><strong>Storage keys</strong> (<code>validate_storage_key(key: str) -&gt; str</code>):</li>
+<li>Must be a non-empty <code>str</code> passing the strict UTF-8 and control/bidi check.</li>
+<li>Must not start or end with <code>/</code>, contain <code>//</code>, or contain <code>\</code>.</li>
+<li>No path segment may equal <code>.</code> or <code>..</code>.</li>
+<li>Reject any key whose
+     <code>first_segment.rstrip(". ").casefold() == ".kirin-locks"</code>.</li>
+<li>If <code>first_segment.rstrip(". ").casefold() == ".kirin-probe"</code>, allow
+     <strong>only</strong> exact <code>re.fullmatch(r"\.kirin-probe/[0-9a-f]{32}", key)</code>
+     (rejecting bare <code>.kirin-probe</code>, uppercase or trailing-dot/space variants,
+     or nested keys).</li>
+<li>If <code>segments[0].rstrip(". ").casefold() == "datasets"</code> and
+     <code>len(segments) == 3</code> and
+     <code>segments[2].rstrip(". ").casefold() == "head.json"</code>, require exact
+     <code>segments[0] == "datasets"</code>, <code>validate_dataset_name(segments[1])</code>, and
+     <code>segments[2] == "head.json"</code> (prevents case-insensitive or trailing-dot
+     APFS/NTFS aliasing of <code>head.json</code> bypassing <code>is_mutable_head_key()</code> and
+     <code>LocalCasLock</code>).</li>
+<li>Violations raise <code>InvalidPathError</code>.</li>
+<li><strong>Storage prefixes</strong> (<code>validate_storage_prefix(prefix: str) -&gt; str | None</code>):</li>
+<li>Returns <code>None</code> when <code>prefix == ""</code> (root listing).</li>
+<li>Otherwise strips at most <strong>one</strong> trailing <code>/</code>
+     (<code>normalized = prefix[:-1] if prefix.endswith("/") else prefix</code>) and
+     passes <code>normalized</code> to <code>validate_storage_key()</code>. Also rejects any prefix
+     whose
+     <code>first_segment.rstrip(". ").casefold() in {".kirin-locks", ".kirin-probe"}</code>.
+     Consequently <code>"/"</code>, <code>"///"</code>, <code>"a//"</code>, <code>".kirin-locks"</code>, <code>".KIRIN-LOCKS"</code>,
+     <code>".kirin-probe"</code>, and <code>".kirin-probe/sub"</code> all raise <code>InvalidPathError</code>.</li>
+<li><strong>Dataset names</strong> (<code>validate_dataset_name(name: str) -&gt; str</code>):</li>
+<li>Must match <code>re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,127}", name)</code> (strict
+     lowercase ASCII with end-of-string semantics; no trailing newline).</li>
+<li>Must not end with <code>.</code>.</li>
+<li>Base stem before the first <code>.</code> must not be a Windows reserved device name:
+     <code>{"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(10)} |
+     {f"lpt{i}" for i in range(10)}</code>.</li>
+<li>Violations raise <code>InvalidPathError</code>.</li>
+<li><strong>Logical file paths</strong> (<code>normalize_logical_path(path: str) -&gt; str</code>):</li>
+<li>Must be a non-empty <code>str</code> passing the strict UTF-8 and control/bidi check.</li>
+<li>Normalize to Unicode NFC (<code>unicodedata.normalize("NFC", path)</code>).</li>
+<li>Total UTF-8 byte length must be <code>&lt;= 1024</code>.</li>
+<li>Reject backslashes <code>\</code>, leading <code>/</code>, trailing <code>/</code>, and empty segments
+     (<code>//</code>).</li>
+<li>For each <code>/</code> segment:<ul>
+<li>UTF-8 byte length must be <code>&lt;= 255</code> (POSIX <code>NAME_MAX</code>).</li>
+<li>Reject <code>.</code> and <code>..</code>.</li>
+<li>Reject Windows-illegal characters: <code>&lt;</code>, <code>&gt;</code>, <code>:</code>, <code>"</code>, <code>|</code>, <code>?</code>, <code>*</code>
+   (also blocks NTFS Alternate Data Streams).</li>
+<li>Reject trailing <code>.</code> or trailing ASCII space (<code>" "</code>).</li>
+<li>Reject Windows reserved device names (base stem before first <code>.</code>,
+   lowercased, checked against the reserved set above).</li>
+</ul>
+</li>
+<li>Violations raise <code>InvalidPathError</code>.</li>
+<li><strong>Cross-file commit manifest path invariants</strong> (enforced on <strong>both</strong> commit
+   creation and manifest read):</li>
+<li>Every key in <code>commit["files"]</code> must already equal
+     <code>normalize_logical_path(key)</code>.</li>
+<li><strong>Case-folded NFC uniqueness</strong>: no two entries in <code>files</code> may share the
+     same <code>path.casefold()</code> (preventing silent overwrites on macOS APFS and
+     Windows NTFS).</li>
+<li><strong>Prefix-collision check</strong>: no entry's case-folded segments may be a strict
+     prefix of another entry's case-folded segments (e.g., <code>Data</code> and
+     <code>data/file.csv</code> cannot coexist, while <code>a</code> and <code>a.b/c</code> can).</li>
+<li><strong>SHA-256 hex digests</strong> (<code>validate_sha256(digest: str) -&gt; str</code>):</li>
+<li>Must match <code>re.fullmatch(r"[0-9a-f]{64}", digest)</code> (strictly 64 lowercase
+     hex chars; no trailing newline).</li>
+</ol>
+<h3 id="strict-json-parsing-timestamp-grammar-and-canonical-commit-hashing">Strict JSON Parsing, Timestamp Grammar, and Canonical Commit Hashing</h3>
+<h4 id="strict-rfc-8259-json-parsing-parse_strict_json">Strict RFC 8259 JSON Parsing (<code>parse_strict_json</code>)</h4>
+<p>All persisted manifests (<code>head.json</code> and <code>commits/&lt;hash&gt;.json</code>) are UTF-8
+encoded without BOM. <code>parse_strict_json(raw: bytes, *, max_depth: int = 32)</code>
+enforces:</p>
+<ol>
+<li>Reject UTF-8 BOM (<code>raw.startswith(b"\xef\xbb\xbf")</code>) -&gt; <code>CorruptManifestError</code>.</li>
+<li>Decode with <code>raw.decode("utf-8", errors="strict")</code> -&gt; <code>CorruptManifestError</code>.</li>
+<li>Parse via <code>json.loads()</code> with:</li>
+<li><code>parse_constant</code> rejecting <code>NaN</code>, <code>Infinity</code>, <code>-Infinity</code> -&gt;
+     <code>CorruptManifestError</code>.</li>
+<li><code>parse_float</code> verifying <code>math.isfinite(val)</code> (catches numeric literals
+     like <code>1e400</code> that Python parses to <code>inf</code> without calling <code>parse_constant</code>)
+     -&gt; <code>CorruptManifestError</code>.</li>
+<li><code>parse_int</code> verifying <code>-(2**53 - 1) &lt;= val &lt;= (2**53 - 1)</code> (IEEE-754
+     interoperable integer domain for RFC 8785) -&gt; <code>CorruptManifestError</code>.</li>
+<li><code>object_pairs_hook</code> rejecting duplicate keys in any JSON object -&gt;
+     <code>CorruptManifestError</code>.</li>
+<li>Catching <code>json.JSONDecodeError</code> and <code>RecursionError</code> -&gt;
+     <code>CorruptManifestError</code>.</li>
+<li>Verify top-level value is <code>dict</code> (root container depth = <code>1</code>), walking
+   nested <code>dict</code>/<code>list</code> containers (+1 per level) and raising
+   <code>CorruptManifestError</code> if any container exceeds <code>max_depth</code> (<code>depth &gt; 32</code>).</li>
+<li>All integer schema fields use exact <code>type(v) is int</code> checks (never
+   <code>isinstance(v, int)</code> or <code>v == 1</code>, because Python treats <code>True == 1</code> and
+   <code>1.0 == 1</code>).</li>
+<li>Format version dispatch:</li>
+<li>Missing or non-int (<code>type(v) is not int</code>) <code>format_version</code> -&gt;
+     <code>CorruptManifestError</code>.</li>
+<li>Integer <code>format_version != 1</code> -&gt; <code>UnsupportedFormatError</code>.</li>
+</ol>
+<h4 id="timestamp-grammar-utc_now-format_utc_timestamp-parse_utc_timestamp">Timestamp Grammar (<code>utc_now</code> / <code>format_utc_timestamp</code> / <code>parse_utc_timestamp</code>)</h4>
+<pre><code class="language-python">def utc_now() -&gt; datetime:
+    &quot;&quot;&quot;Return current timezone-aware UTC datetime.&quot;&quot;&quot;
+
+def format_utc_timestamp(dt: datetime) -&gt; str:
+    &quot;&quot;&quot;Format dt as YYYY-MM-DDTHH:MM:SS.ffffffZ (27 ASCII chars).&quot;&quot;&quot;
+
+def parse_utc_timestamp(raw: str) -&gt; datetime:
+    &quot;&quot;&quot;Parse strict trailing-'Z' UTC ISO-8601 timestamp.
+
+    Raises CorruptManifestError on offsets, naive timestamps, or leap seconds.
+    &quot;&quot;&quot;
+</code></pre>
+<ul>
+<li><strong>Writer format</strong>: always UTC microsecond ISO-8601 with <code>Z</code> suffix
+  (<code>YYYY-MM-DDTHH:MM:SS.ffffffZ</code>, 27 ASCII chars), produced via:</li>
+</ul>
+<pre><code class="language-python">dt.astimezone(timezone.utc).isoformat(timespec=&quot;microseconds&quot;).replace(&quot;+00:00&quot;, &quot;Z&quot;)
+</code></pre>
+<ul>
+<li><strong>Reader validation</strong>: must be a <code>str</code> ending with <code>"Z"</code> (rejects naive
+  strings and explicit offsets like <code>+00:00</code>), must parse via
+  <code>datetime.fromisoformat(s[:-1] + "+00:00")</code> with <code>tzinfo == timezone.utc</code>,
+  and must reject leap seconds (<code>second == 60</code>). Violations raise
+  <code>CorruptManifestError</code>.</li>
+<li><strong>GC clock separation</strong>: <code>head.updated_at</code> and <code>commit.timestamp</code> record
+  committer wall clock for human history display and are <strong>never</strong> used to
+  evaluate the catalog GC grace window (GC uses backend
+  <code>ObjectInfo.last_modified</code>).</li>
+</ul>
+<h4 id="canonical-commit-hash-derivation-rfc-8785-jcs">Canonical Commit-Hash Derivation (RFC 8785 JCS)</h4>
+<pre><code class="language-python">def dumps_jcs(
+    value: Any,
+    *,
+    max_depth: int = 32,
+) -&gt; bytes:
+    &quot;&quot;&quot;Serialize JSON value (supporting Mapping/tuple/list) to RFC 8785 UTF-8.
+
+    Enforces finite numbers, safe-int domain [-(2**53 - 1), 2**53 - 1],
+    UTF-16 key ordering, and container depth &lt;= max_depth (root = 1).
+    Raises ValueError on unsupported types, out-of-range numbers, or depth
+    overflow.
+    &quot;&quot;&quot;
+
+def compute_commit_hash(payload_without_hash: Mapping[str, Any]) -&gt; str:
+    &quot;&quot;&quot;Return 64-char lowercase hex SHA-256 of dumps_jcs(payload_without_hash).&quot;&quot;&quot;
+
+def freeze_json_value(value: Any) -&gt; Any:
+    &quot;&quot;&quot;Recursively freeze dict -&gt; MappingProxyType and list -&gt; tuple.&quot;&quot;&quot;
+</code></pre>
+<p>To guarantee cryptographic tamper-evidence and byte-identical hashes across
+Python, Rust (<code>serde_json_canonicalizer</code>), and third-party tools:</p>
+<ol>
+<li>Build the hashable commit object via
+   <code>commit_manifest_to_payload(manifest, include_hash=False)</code> containing
+   <strong>all commit fields except <code>"hash"</code></strong>:
+   <code>format_version</code>, <code>dataset_name</code>, <code>parent_hash</code>, <code>message</code>, <code>timestamp</code>,
+   <code>tags</code>, <code>metadata</code>, and <code>files</code>.
+   Binding <code>dataset_name</code> inside the commit hash prevents cross-dataset commit
+   transplantation attacks.</li>
+<li>Serialize the hashable object to UTF-8 bytes using <strong>RFC 8785 (JSON
+   Canonicalization Scheme, JCS)</strong> via <code>dumps_jcs(..., max_depth=32)</code>:</li>
+<li>Reject <code>NaN</code>, <code>Infinity</code>, <code>-Infinity</code>, non-finite floats, non-JSON types,
+     integers outside <code>[-(2**53 - 1), 2**53 - 1]</code>, and container nesting depth
+     <code>&gt; 32</code> with <code>ValueError</code> (write) or <code>CorruptManifestError</code> (read).</li>
+<li>Normalize <code>-0.0</code> to <code>0</code>; format IEEE-754 numbers per ES6/RFC 8785 §3.2.2.3.</li>
+<li>Sort object keys by UTF-16 code unit order (RFC 8785 §3.2.3).</li>
+<li>Minimal string escaping (RFC 8785 §3.2.2.2), no whitespace between tokens.</li>
+<li>Compute <code>commit_hash = hashlib.sha256(jcs_bytes).hexdigest()</code> (64 lowercase
+   hex characters).</li>
+<li><strong>Persisted manifest encoding</strong>: Writers serialize commit manifests with
+   <code>dumps_jcs</code> (including <code>"hash"</code>) for deterministic storage, while readers
+   accept any valid RFC 8259 JSON encoding and always recompute <code>dumps_jcs</code> on
+   the parsed object excluding <code>"hash"</code> for hash verification.</li>
+<li><strong>Mandatory read-time verification</strong> (inside <code>parse_commit_manifest()</code>):</li>
+<li><code>commit["dataset_name"] == dataset_name</code> -&gt; else <code>CorruptManifestError</code>.</li>
+<li><code>commit["hash"] == expected_hash</code> (filename stem) -&gt; else <code>IntegrityError</code>.</li>
+<li><code>compute_commit_hash(payload_without_hash) == commit["hash"]</code> -&gt; else
+     <code>IntegrityError</code>.</li>
+</ol>
+<h3 id="json-schemas-typed-manifest-models-kirinstoragemanifests">JSON Schemas &amp; Typed Manifest Models (<code>kirin.storage.manifests</code>)</h3>
+<p>Constants:</p>
+<ul>
+<li><code>FORMAT_VERSION: int = 1</code></li>
+<li><code>HEAD_MAX_BYTES: int = 65_536</code> (64 KiB — enforced on <strong>both</strong> write and read)</li>
+<li><code>COMMIT_MAX_BYTES: int = 67_108_864</code> (64 MiB default — configurable on read
+  and write)</li>
+</ul>
+<h4 id="datasetsdataset_nameheadjson"><code>datasets/&lt;dataset_name&gt;/head.json</code></h4>
+<pre><code class="language-json">{
+  &quot;format_version&quot;: 1,
+  &quot;dataset_name&quot;: &quot;sales_monthly&quot;,
+  &quot;description&quot;: &quot;Monthly cleaned sales tables&quot;,
+  &quot;head&quot;: &quot;9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08&quot;,
+  &quot;commit_count&quot;: 3,
+  &quot;updated_at&quot;: &quot;2026-12-11T18:30:00.123456Z&quot;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Constraints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format_version</code></td>
+<td><code>int</code></td>
+<td>Exact <code>type(v) is int and v == 1</code></td>
+</tr>
+<tr>
+<td><code>dataset_name</code></td>
+<td><code>str</code></td>
+<td>Passes <code>validate_dataset_name()</code>; matches directory <code>&lt;dataset_name&gt;</code></td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td><code>str</code></td>
+<td>Exact <code>type(v) is str</code>; strict UTF-8; rejects <code>{"Cc", "Cf", "Cs"}</code> except <code>\n</code> and <code>\t</code>; defaults to <code>""</code></td>
+</tr>
+<tr>
+<td><code>head</code></td>
+<td><code>str \| None</code></td>
+<td>Validated 64-char hex commit hash, or <code>null</code> iff <code>commit_count == 0</code></td>
+</tr>
+<tr>
+<td><code>commit_count</code></td>
+<td><code>int</code></td>
+<td>Exact <code>type(v) is int and v &gt;= 0</code>; <code>0</code> iff <code>head is None</code>; advisory count of CAS-committed head transitions</td>
+</tr>
+<tr>
+<td><code>updated_at</code></td>
+<td><code>str</code></td>
+<td>Valid UTC timestamp (<code>parse_utc_timestamp</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Unknown top-level keys are rejected (<code>CorruptManifestError</code>).</p>
+<p><strong>Mutation semantics for <code>head.json</code></strong>:</p>
+<ul>
+<li><strong>Commit transition</strong>: increments <code>commit_count</code> by <code>1</code>, sets <code>head</code> to the
+  new <code>commit_hash</code>, updates <code>updated_at</code>, and swaps via <code>put_if_match</code> (or
+  <code>put_if_absent</code> if no <code>head.json</code> exists yet). Unreferenced commit files
+  left behind by crashed or CAS-failed writers never affect <code>commit_count</code>.</li>
+<li><strong>Non-commit metadata edit (e.g. <code>description</code> update)</strong>: preserves <code>head</code>
+  and <code>commit_count</code> unchanged, updates <code>description</code> and <code>updated_at</code>, and
+  writes via <code>put_if_match</code> using the <code>ObjectVersion</code> from <code>get_bytes()</code>.</li>
+<li><strong>Write size guard</strong>: <code>serialize_head_manifest()</code> raises <code>PayloadTooLargeError</code>
+  if the UTF-8 encoded JSON exceeds <code>HEAD_MAX_BYTES</code> (<code>65_536</code> bytes),
+  preventing self-bricking heads.</li>
+</ul>
+<h4 id="datasetsdataset_namecommitscommit_hashjson"><code>datasets/&lt;dataset_name&gt;/commits/&lt;commit_hash&gt;.json</code></h4>
+<pre><code class="language-json">{
+  &quot;format_version&quot;: 1,
+  &quot;dataset_name&quot;: &quot;sales_monthly&quot;,
+  &quot;hash&quot;: &quot;9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08&quot;,
+  &quot;parent_hash&quot;: null,
+  &quot;message&quot;: &quot;Initial sales snapshot&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-11T18:30:00.123456Z&quot;,
+  &quot;tags&quot;: [&quot;q4&quot;, &quot;validated&quot;],
+  &quot;metadata&quot;: {
+    &quot;source&quot;: &quot;erp-export&quot;
+  },
+  &quot;files&quot;: {
+    &quot;raw/sales.parquet&quot;: {
+      &quot;hash&quot;: &quot;a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a&quot;,
+      &quot;size&quot;: 1048576,
+      &quot;content_type&quot;: &quot;application/vnd.apache.parquet&quot;,
+      &quot;metadata&quot;: {}
+    }
+  }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Constraints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format_version</code></td>
+<td><code>int</code></td>
+<td>Exact <code>type(v) is int and v == 1</code></td>
+</tr>
+<tr>
+<td><code>dataset_name</code></td>
+<td><code>str</code></td>
+<td>Validated <code>&lt;dataset_name&gt;</code>; matches requested dataset</td>
+</tr>
+<tr>
+<td><code>hash</code></td>
+<td><code>str</code></td>
+<td>Validated 64-char hex; equals filename stem and JCS SHA-256</td>
+</tr>
+<tr>
+<td><code>parent_hash</code></td>
+<td><code>str \| None</code></td>
+<td>Validated 64-char hex (and <code>!= hash</code>), or <code>null</code> for initial commit</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td><code>str</code></td>
+<td>Non-empty, non-whitespace <code>str</code> (<code>&lt;= 65_536</code> UTF-8 bytes); strict UTF-8; rejects <code>{"Cc", "Cf", "Cs"}</code> except <code>\n</code> and <code>\t</code></td>
+</tr>
+<tr>
+<td><code>timestamp</code></td>
+<td><code>str</code></td>
+<td>Valid UTC timestamp (<code>parse_utc_timestamp</code>)</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td><code>list[str]</code></td>
+<td>List of unique non-empty <code>str</code> values; strict UTF-8; rejects <code>{"Cc", "Cf", "Cs"}</code></td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>dict[str, Any]</code></td>
+<td>JSON object (<code>type(v) is dict</code>); document depth <code>&lt;= 32</code></td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td><code>dict[str, FileEntry]</code></td>
+<td>Map of normalized POSIX logical path -&gt; <code>FileEntry</code>; cross-file invariants enforced</td>
+</tr>
+</tbody>
+</table>
+<p>Unknown top-level keys on commit manifests AND unknown keys on <code>FileEntry</code> are
+both rejected with <code>CorruptManifestError</code>.</p>
+<p><code>FileEntry</code> fields:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Constraints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hash</code></td>
+<td><code>str</code></td>
+<td>Validated 64-char hex SHA-256 of raw blob bytes</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td><code>int</code></td>
+<td>Exact <code>type(v) is int and v &gt;= 0</code></td>
+</tr>
+<tr>
+<td><code>content_type</code></td>
+<td><code>str \| None</code></td>
+<td>Optional MIME type <code>str</code> (<code>&lt;= 255</code> ASCII chars, <code>type/subtype</code> token syntax before optional <code>;</code> params, no control/CR/LF/bidi chars) or <code>null</code></td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><code>dict[str, Any]</code></td>
+<td>JSON object (defaults to <code>{}</code>); document depth <code>&lt;= 32</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="manifest-dataclasses-validator-signatures">Manifest Dataclasses &amp; Validator Signatures</h4>
+<p>All parsed and constructed <code>FileEntry.metadata</code>, <code>CommitManifest.metadata</code>, and
+<code>CommitManifest.files</code> fields are deeply frozen via <code>freeze_json_value()</code>
+(<code>MappingProxyType</code> and <code>tuple</code>) so cached manifests cannot be mutated across
+callers.</p>
+<pre><code class="language-python">MESSAGE_MAX_BYTES: int = 65_536
+CONTENT_TYPE_MAX_LEN: int = 255
+
+@dataclass(frozen=True)
+class FileEntry:
+    hash: str
+    size: int
+    content_type: str | None = None
+    metadata: Mapping[str, Any] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+
+@dataclass(frozen=True)
+class HeadManifest:
+    format_version: int
+    dataset_name: str
+    description: str
+    head: str | None
+    commit_count: int
+    updated_at: datetime
+
+@dataclass(frozen=True)
+class CommitManifest:
+    format_version: int
+    dataset_name: str
+    hash: str
+    parent_hash: str | None
+    message: str
+    timestamp: datetime
+    tags: tuple[str, ...]
+    metadata: Mapping[str, Any]     # deeply frozen MappingProxyType
+    files: Mapping[str, FileEntry]  # deeply frozen MappingProxyType
+
+def file_entry_to_payload(entry: FileEntry) -&gt; dict[str, Any]:
+    &quot;&quot;&quot;Convert FileEntry to canonical JSON-ready dict.&quot;&quot;&quot;
+
+def commit_manifest_to_payload(
+    manifest: CommitManifest,
+    *,
+    include_hash: bool = True,
+) -&gt; dict[str, Any]:
+    &quot;&quot;&quot;Convert CommitManifest to JSON-ready dict (tags -&gt; list, timestamp -&gt;
+    format_utc_timestamp, files -&gt; {path: file_entry_to_payload(entry)}).
+    &quot;&quot;&quot;
+
+def parse_head_manifest(
+    raw: bytes,
+    *,
+    dataset_name: str,
+) -&gt; HeadManifest:
+    &quot;&quot;&quot;Validate strict JSON, schema, and dataset_name match.
+
+    Raises UnsupportedFormatError or CorruptManifestError.
+    &quot;&quot;&quot;
+
+def serialize_head_manifest(manifest: HeadManifest) -&gt; bytes:
+    &quot;&quot;&quot;Validate and encode HeadManifest to UTF-8 JSON bytes.
+
+    Raises ValueError on invalid field values, or PayloadTooLargeError if
+    encoded bytes exceed HEAD_MAX_BYTES.
+    &quot;&quot;&quot;
+
+def parse_commit_manifest(
+    raw: bytes,
+    *,
+    dataset_name: str,
+    expected_hash: str,
+) -&gt; CommitManifest:
+    &quot;&quot;&quot;Validate strict JSON, schema, cross-file path invariants, dataset_name,
+    filename-stem hash equality, and recomputed RFC 8785 JCS SHA-256.
+    Returns deeply frozen CommitManifest.
+
+    Raises UnsupportedFormatError, CorruptManifestError, or IntegrityError.
+    &quot;&quot;&quot;
+
+def serialize_commit_manifest(
+    manifest: CommitManifest,
+    *,
+    max_bytes: int = COMMIT_MAX_BYTES,
+) -&gt; bytes:
+    &quot;&quot;&quot;Validate invariants (including max_depth &lt;= 32 via dumps_jcs) and encode
+    CommitManifest using JCS UTF-8 bytes.
+
+    Raises ValueError on invalid schema/depth/numeric values, or
+    PayloadTooLargeError if encoded bytes exceed max_bytes.
+    &quot;&quot;&quot;
+</code></pre>
+<p>Note on history traversal: callers walking <code>parent_hash</code> links must track a
+<code>visited: set[str]</code> of seen commit hashes and raise <code>CorruptManifestError</code> on
+any cycle (detailed in the Commit Engine LLD).</p>
+<h2 id="data-models-kirinstoragetypes">Data Models (<code>kirin.storage.types</code>)</h2>
+<p>All backend value objects are frozen dataclasses (named <code>ObjectInfo</code> rather
+than <code>ObjectMeta</code> to avoid shadowing <code>obstore.ObjectMeta</code>):</p>
+<h3 id="objectversion"><code>ObjectVersion</code></h3>
+<p>Opaque concurrency token returned by reads, heads, listings, and puts.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>e_tag</code></td>
+<td><code>str \| None</code></td>
+<td>Store ETag token (RFC 9110); must be non-empty when not <code>None</code></td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td><code>str \| None</code></td>
+<td>Store object version/generation (cloud) or content SHA-256 (<code>LocalStore</code> reads/writes); must be non-empty when not <code>None</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant: <code>__post_init__</code> rejects empty-string <code>""</code> for either field
+(<code>ValueError</code>). <code>put_if_match()</code> enforces at entry for <strong>all</strong> backends that at
+least one of <code>e_tag</code> or <code>version</code> is non-<code>None</code> (else raises <code>ValueError</code>).</p>
+<h3 id="objectinfo"><code>ObjectInfo</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td><code>str</code></td>
+<td>Relative storage key within backend root</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td><code>int</code></td>
+<td>Object size in bytes (<code>&gt;= 0</code>)</td>
+</tr>
+<tr>
+<td><code>last_modified</code></td>
+<td><code>datetime</code></td>
+<td>Timezone-aware UTC modification timestamp</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td><code>ObjectVersion</code></td>
+<td>Concurrency token for CAS updates</td>
+</tr>
+</tbody>
+</table>
+<h3 id="getresponse"><code>GetResponse</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data</code></td>
+<td><code>bytes</code></td>
+<td>Complete object bytes (for bounded metadata objects)</td>
+</tr>
+<tr>
+<td><code>info</code></td>
+<td><code>ObjectInfo</code></td>
+<td>Object metadata including its <code>ObjectVersion</code> at read time</td>
+</tr>
+</tbody>
+</table>
+<h3 id="listdelimiterresult"><code>ListDelimiterResult</code></h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>common_prefixes</code></td>
+<td><code>tuple[str, ...]</code></td>
+<td>Immediate child directory prefixes (without trailing slash)</td>
+</tr>
+<tr>
+<td><code>objects</code></td>
+<td><code>tuple[ObjectInfo, ...]</code></td>
+<td>Direct child objects under the queried prefix</td>
+</tr>
+</tbody>
+</table>
+<h3 id="conversion-helpers-kirinstorageobstore_backend">Conversion Helpers (<code>kirin.storage.obstore_backend</code>)</h3>
+<p><code>obstore.head()</code>, <code>obstore.list()</code>, and <code>obstore.put()</code> return <code>TypedDict</code>
+mappings (<code>obstore.ObjectMeta</code> and <code>obstore.PutResult</code>) accessed by dict key,
+whereas Kirin's <code>ObjectInfo</code> and <code>ObjectVersion</code> are frozen dataclasses
+accessed by attribute:</p>
+<pre><code class="language-python">def from_obstore_meta(
+    raw: obstore.ObjectMeta,
+    *,
+    version_override: str | None = None,
+) -&gt; ObjectInfo:
+    ts = raw[&quot;last_modified&quot;]
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    else:
+        ts = ts.astimezone(timezone.utc)
+    ver = (
+        version_override if version_override is not None else raw.get(&quot;version&quot;)
+    ) or None
+    return ObjectInfo(
+        path=raw[&quot;path&quot;],
+        size=raw[&quot;size&quot;],
+        last_modified=ts,
+        version=ObjectVersion(e_tag=raw.get(&quot;e_tag&quot;) or None, version=ver),
+    )
+
+def from_obstore_put_result(
+    raw: obstore.PutResult,
+    *,
+    version_override: str | None = None,
+) -&gt; ObjectVersion:
+    ver = (
+        version_override if version_override is not None else raw.get(&quot;version&quot;)
+    ) or None
+    return ObjectVersion(e_tag=raw.get(&quot;e_tag&quot;) or None, version=ver)
+</code></pre>
+<h3 id="objectversion-population-matrix-by-method-backend"><code>ObjectVersion</code> Population Matrix by Method &amp; Backend</h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Cloud Stores &amp; <code>MemoryStore</code></th>
+<th><code>LocalStore</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>head(key)</code></td>
+<td><code>(raw.get("e_tag"), raw.get("version"))</code></td>
+<td><code>(raw.get("e_tag"), None)</code> — O(1) metadata only</td>
+</tr>
+<tr>
+<td><code>list_prefix</code> / <code>list_with_delimiter</code></td>
+<td><code>(raw.get("e_tag"), raw.get("version"))</code></td>
+<td><code>(raw.get("e_tag"), None)</code> — O(1) metadata only</td>
+</tr>
+<tr>
+<td><code>get_bytes(key)</code></td>
+<td><code>(raw.get("e_tag"), raw.get("version"))</code></td>
+<td><code>(raw.get("e_tag"), sha256(data).hexdigest())</code> — ABA-proof</td>
+</tr>
+<tr>
+<td><code>put_if_absent(key, bytes)</code></td>
+<td><code>(raw.get("e_tag"), raw.get("version"))</code></td>
+<td><code>(raw.get("e_tag"), sha256(data).hexdigest())</code> — ABA-proof</td>
+</tr>
+<tr>
+<td><code>put_if_absent(key, Iterable[bytes])</code></td>
+<td><code>(raw.get("e_tag"), raw.get("version"))</code></td>
+<td><code>(raw.get("e_tag"), None)</code> — streamed; digest unknown to backend</td>
+</tr>
+<tr>
+<td><code>put_if_match(key, bytes, expected)</code></td>
+<td><code>(raw.get("e_tag"), raw.get("version"))</code></td>
+<td><code>(raw.get("e_tag"), sha256(data).hexdigest())</code> — ABA-proof</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contract for <code>CommitEngine</code></strong>: <code>CommitEngine</code> MUST obtain <code>head.json</code>'s CAS
+token from <code>get_bytes()</code> (or from a prior <code>put_if_absent</code>/<code>put_if_match</code>
+return value), never from <code>head()</code>. On <code>LocalStore</code>, passing an <code>e_tag</code>-only
+token obtained from <code>head()</code> skips digest verification (ETag-only check,
+subject to OS inode/mtime ABA edge cases); tokens from <code>get_bytes()</code> /
+<code>put_if_absent(bytes)</code> / <code>put_if_match()</code> always carry the full SHA-256 digest.</p>
+<h2 id="storagebackend-protocol-kirinstoragebackend"><code>StorageBackend</code> Protocol (<code>kirin.storage.backend</code>)</h2>
+<p>Defined as a <code>@runtime_checkable</code> <code>typing.Protocol</code> with zero <code>obstore</code>
+imports:</p>
+<pre><code class="language-python">DEFAULT_CHUNK_SIZE: int = 5 * 1024 * 1024   # 5 MiB (matches S3 multipart min)
+MAX_CHUNK_SIZE: int = 256 * 1024 * 1024     # 256 MiB upper bound
+DEFAULT_BUFFER_SIZE: int = 1024 * 1024      # 1 MiB reader buffer
+
+class StorageBackend(Protocol):
+    @property
+    def root_uri(self) -&gt; str:
+        &quot;&quot;&quot;Sanitized, canonical string identifier for this backend root.
+
+        Never contains embedded credentials, userinfo, query strings, or
+        fragments. Unique per isolated in-memory store instance.
+        &quot;&quot;&quot;
+        ...
+
+    def head(self, key: str) -&gt; ObjectInfo:
+        &quot;&quot;&quot;Return metadata for key. Raises ObjectNotFoundError if absent.&quot;&quot;&quot;
+        ...
+
+    def exists(self, key: str) -&gt; bool:
+        &quot;&quot;&quot;Return True if key exists, False if absent.&quot;&quot;&quot;
+        ...
+
+    def get_bytes(
+        self,
+        key: str,
+        *,
+        max_bytes: int | None = None,
+    ) -&gt; GetResponse:
+        &quot;&quot;&quot;Read entire object and its metadata (for bounded manifests/heads).
+
+        When max_bytes is set (&gt;= 1), raises PayloadTooLargeError before
+        buffering if info.size &gt; max_bytes or streamed bytes exceed max_bytes.
+        Raises ObjectNotFoundError if absent.
+        &quot;&quot;&quot;
+        ...
+
+    def get_stream(
+        self,
+        key: str,
+        *,
+        chunk_size: int = DEFAULT_CHUNK_SIZE,
+    ) -&gt; AbstractContextManager[Iterator[bytes]]:
+        &quot;&quot;&quot;Stream object bytes in chunks without loading whole object into RAM.
+
+        chunk_size must be in [1, MAX_CHUNK_SIZE] (hint/minimum chunk size;
+        yielded chunks may exceed chunk_size and the last chunk may be smaller).
+        Raises ObjectNotFoundError if absent.
+        &quot;&quot;&quot;
+        ...
+
+    def open_reader(
+        self,
+        key: str,
+        *,
+        buffer_size: int = DEFAULT_BUFFER_SIZE,
+        size: int | None = None,
+    ) -&gt; AbstractContextManager[BinaryIO]:
+        &quot;&quot;&quot;Return a seekable, read-only binary file-like object.
+
+        buffer_size must be in [1, MAX_CHUNK_SIZE].
+        size (when provided, &gt;= 0) is the caller-asserted exact total object
+        size in bytes, skipping the initial HEAD request: a value larger than
+        the true object surfaces a read-time StorageError; a smaller value
+        silently truncates reads at size bytes.
+        Security note: direct remote range reads are NOT full-blob SHA-256
+        verified; higher layers default to verified LocalCache reads.
+        Raises ObjectNotFoundError if absent.
+        &quot;&quot;&quot;
+        ...
+
+    def put_if_absent(
+        self,
+        key: str,
+        data: bytes | Iterable[bytes],
+        *,
+        chunk_size: int = DEFAULT_CHUNK_SIZE,
+    ) -&gt; ObjectVersion:
+        &quot;&quot;&quot;Atomically create key only if it does not already exist.
+
+        Contract invariant: if an Iterable[bytes] raises an exception before
+        exhaustion, the backend MUST abort without creating or publishing key.
+        Raises ObjectAlreadyExistsError if key already exists.
+        &quot;&quot;&quot;
+        ...
+
+    def put_if_match(
+        self,
+        key: str,
+        data: bytes,
+        expected_version: ObjectVersion,
+    ) -&gt; ObjectVersion:
+        &quot;&quot;&quot;Atomically overwrite key only if its current version matches.
+
+        Requires at least one of expected_version.e_tag or
+        expected_version.version to be non-None (else raises ValueError).
+        Raises PreconditionFailedError if key is absent or version mismatches.
+        Raises StorageNotSupportedError if backend cannot guarantee CAS.
+        &quot;&quot;&quot;
+        ...
+
+    def delete(self, key: str, *, missing_ok: bool = True) -&gt; None:
+        &quot;&quot;&quot;Delete a single object.
+
+        When missing_ok is False, raises ObjectNotFoundError if absent.
+        &quot;&quot;&quot;
+        ...
+
+    def delete_many(
+        self,
+        keys: Sequence[str],
+        *,
+        missing_ok: bool = True,
+    ) -&gt; None:
+        &quot;&quot;&quot;Delete multiple objects, using bulk APIs (chunked &lt;=1000 keys).&quot;&quot;&quot;
+        ...
+
+    def list_prefix(self, prefix: str = &quot;&quot;) -&gt; Iterator[ObjectInfo]:
+        &quot;&quot;&quot;Yield ObjectInfo for all objects under prefix.
+
+        MUST match whole path-segment boundaries only (e.g., &quot;datasets/sales&quot;
+        matches &quot;datasets/sales/...&quot; and never &quot;datasets/sales_2025/...&quot;).
+        Internal &quot;.kirin-locks&quot; and &quot;.kirin-probe&quot; entries are never yielded.
+        Mid-iteration backend failures MUST raise StorageError (never silently
+        truncate a partial listing).
+        &quot;&quot;&quot;
+        ...
+
+    def list_with_delimiter(self, prefix: str = &quot;&quot;) -&gt; ListDelimiterResult:
+        &quot;&quot;&quot;List immediate objects and child prefixes under prefix.
+
+        MUST match whole path-segment boundaries only and exclude
+        &quot;.kirin-locks&quot; and &quot;.kirin-probe&quot;. Raises StorageError on failure.
+        &quot;&quot;&quot;
+        ...
+</code></pre>
+<p>Protocol-level invariants:</p>
+<ul>
+<li>Every method validates <code>key</code> via <code>validate_storage_key(key)</code> and <code>prefix</code> via
+  <code>validate_storage_prefix(prefix)</code> before touching the underlying store.</li>
+<li>Parameter bounds (<code>chunk_size</code>, <code>buffer_size</code> in <code>[1, MAX_CHUNK_SIZE]</code>;
+  <code>max_bytes &gt;= 1</code>; <code>size &gt;= 0</code>) are validated upfront, raising <code>ValueError</code>.</li>
+<li>There is intentionally <strong>no unconditional <code>put_overwrite()</code></strong> in the protocol.
+  Blobs and commits are write-once (<code>put_if_absent</code>), and <code>head.json</code> is always
+  CAS-guarded (<code>put_if_absent</code> on creation, <code>put_if_match</code> on updates).</li>
+<li><strong>Upload integrity contract</strong>: <code>BlobStore</code> feeds <code>put_if_absent()</code> a
+  verifying stream over an open file descriptor that recomputes SHA-256 and
+  byte count across arbitrary chunk sizes during Pass 2 and raises
+  <code>IntegrityError</code> before yielding <code>StopIteration</code> on mismatch. Combined with
+  the abort-on-exception invariant of <code>put_if_absent()</code>, a mid-upload source
+  mutation can never publish poisoned bytes under <code>blobs/&lt;h[:2]&gt;/&lt;h[2:]&gt;</code>.</li>
+<li><strong>Read integrity boundary</strong>: <code>StorageBackend</code> is a byte-addressed layer.
+  Full blob SHA-256 and byte-length verification is mandatory in <code>BlobStore</code>
+  (on full <code>get_stream()</code> / <code>download_to()</code>) and <code>LocalCache</code> (stream to temp
+  file -&gt; verify SHA-256 &amp; size -&gt; atomic rename; unlink on mismatch). Direct
+  remote <code>open_reader()</code> performs unverified range reads and is documented as
+  opt-in at higher layers.</li>
+</ul>
+<h2 id="obstorebackend-design-kirinstorageobstore_backend"><code>ObstoreBackend</code> Design (<code>kirin.storage.obstore_backend</code>)</h2>
+<h3 id="trust-boundary-uri-sanitization-and-input-resolution-resolve_backend">Trust Boundary, URI Sanitization, and Input Resolution (<code>resolve_backend</code>)</h3>
+<p>Catalog URIs and <code>storage_options</code> are <strong>privileged configuration</strong> and must
+never be accepted directly from untrusted end users without application-level
+scheme, host, CIDR, and redirect allowlisting.</p>
+<p><code>resolve_backend(root, storage_options=None)</code> accepts three input types:</p>
+<ol>
+<li><strong>Existing <code>StorageBackend</code></strong>: Returned directly (rejects non-empty
+   <code>storage_options</code> with <code>StorageConfigError</code>).</li>
+<li><strong>Existing <code>obstore</code> <code>ObjectStore</code></strong>: Wrapped in
+   <code>ObstoreBackend(store, root_uri=derive_store_uri(store))</code> (rejects non-empty
+   <code>storage_options</code> with <code>StorageConfigError</code>). <code>root_uri</code> derivation for
+   injected stores (ensuring distinct <code>LocalCache</code> namespaces):</li>
+<li><code>LocalStore</code>: canonicalize <code>resolved = Path(store.prefix).resolve()</code>,
+     <code>root_uri = sanitize_uri(resolved.as_uri())</code> (produces <code>file:///...</code> on
+     POSIX and <code>file:///C:/...</code> on Windows).</li>
+<li><code>S3Store</code> / <code>GCSStore</code> / <code>AzureStore</code>: build canonical
+     <code>{scheme}://{bucket}[/{prefix}]</code> from <code>store.config</code> / <code>store.prefix</code> and
+     pass through <code>sanitize_uri()</code>.</li>
+<li><code>HTTPStore</code>: <code>sanitize_uri(store.url)</code>.</li>
+<li><code>MemoryStore</code>: <code>f"memory://id-{uuid4().hex}"</code> (generated once per
+     <code>MemoryStore</code> instance via a weak-key cache rather than <code>id(store)</code> so
+     CPython address reuse after garbage collection never collides across
+     lifetimes).</li>
+<li><strong><code>str</code> or <code>pathlib.Path</code></strong>: Routed by scheme regex
+   <code>r"^[A-Za-z][A-Za-z0-9+.-]*://"</code> (so Windows drive paths like <code>C:\repo</code>
+   route as local paths):</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Input Pattern</th>
+<th>Target <code>obstore</code> Constructor</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Path</code> or string with no <code>://</code> (e.g. <code>./repo</code>, <code>~/data</code>, <code>/tmp/r</code>, <code>C:\r</code>)</td>
+<td><code>LocalStore(resolved_path, mkdir=True, automatic_cleanup=False)</code></td>
+<td>Expands <code>~</code> and <code>.resolve()</code>; raises <code>StorageConfigError</code> if <code>storage_options</code> non-empty</td>
+</tr>
+<tr>
+<td><code>file://...</code></td>
+<td>Parsed strictly, then <code>LocalStore(resolved_path, mkdir=True, automatic_cleanup=False)</code></td>
+<td>Rejects host other than <code>""</code> or <code>"localhost"</code>, query, fragment, NUL/controls (<code>InvalidPathError</code>); converts via <code>url2pathname</code> + <code>.resolve()</code>; rejects non-empty <code>storage_options</code> (<code>StorageConfigError</code>)</td>
+</tr>
+<tr>
+<td><code>memory://</code> or <code>memory:///...</code></td>
+<td><code>MemoryStore()</code></td>
+<td>Isolated in-memory store (<code>root_uri = f"memory://id-{uuid4().hex}"</code>); rejects non-empty <code>storage_options</code></td>
+</tr>
+<tr>
+<td><code>s3://</code>, <code>s3a://</code>, <code>gs://</code>, <code>az://</code>, <code>azure://</code>, <code>abfs://</code>, <code>abfss://</code></td>
+<td><code>from_url(uri, **merged_options)</code></td>
+<td>Rejects embedded <code>userinfo</code> (<code>user:pass@</code>) or query/fragment in <code>uri</code> (<code>StorageConfigError</code>); applies default <code>client_options</code> timeouts</td>
+</tr>
+<tr>
+<td><code>http://</code>, <code>https://</code>, or any other scheme</td>
+<td>Raises <code>StorageConfigError</code></td>
+<td>Excluded from default string routing (HLD Decision 7); callers needing read-only HTTP inject <code>obstore.store.HTTPStore</code> explicitly</td>
+</tr>
+</tbody>
+</table>
+<p>Notes on <code>LocalStore</code> flags:</p>
+<ul>
+<li><code>automatic_cleanup=False</code> prevents concurrent <code>rmdir</code> vs <code>put</code> races on the
+  bounded 256 two-hex <code>blobs/</code> shard directories.</li>
+<li><code>mkdir=True</code> creates <code>&lt;root&gt;</code> if absent when opening a fresh local path and
+  performs no write when <code>&lt;root&gt;</code> already exists (read-only existing roots work
+  normally; unwritable parents fail with <code>StorageAuthError</code> / <code>StorageError</code>).</li>
+</ul>
+<p>Notes on cloud <code>storage_options</code> and TLS safety:</p>
+<ul>
+<li>When <code>client_options</code> is not explicitly set (or omits timeouts),
+  <code>resolve_backend()</code> supplies defaults <code>{"connect_timeout": "10s",
+  "timeout": "60s"}</code>.</li>
+<li>Inspect <code>storage_options</code> and nested <code>client_options</code> for
+  <code>allow_invalid_certificates=True</code> or <code>allow_http=True</code>: emit
+  <code>logger.warning(...)</code> (logging only the flag name and sanitized <code>root_uri</code>,
+  never secret values).</li>
+<li><code>ObstoreBackend</code> <strong>never retains <code>storage_options</code></strong> as an instance attribute.
+  <code>ObstoreBackend.__repr__()</code> returns
+  <code>f"ObstoreBackend(root_uri={self.root_uri!r})"</code>.</li>
+</ul>
+<h3 id="uri-error-scrubbing-kirinstoragesanitize">URI &amp; Error Scrubbing (<code>kirin.storage.sanitize</code>)</h3>
+<ul>
+<li><code>sanitize_uri(uri: str) -&gt; str</code>: parses via <code>urllib.parse.urlsplit()</code>, strips
+  <code>userinfo</code>, <code>query</code>, and <code>fragment</code>, and strips trailing <code>/</code> (preserving
+  <code>file:///</code> and <code>memory://</code>).</li>
+<li><code>scrub_error_text(text: str) -&gt; str</code>: redacts URL query strings
+  (<code>?[^ \t\r\n"'&lt;&gt;]+</code> -&gt; <code>?&lt;redacted&gt;</code>), URL <code>userinfo</code> (<code>://[^/@\s]+@</code> -&gt;
+  <code>://&lt;redacted&gt;@</code>), <code>Authorization:</code> header values, <code>Bearer\s+\S+</code>, AWS
+  access-key IDs (<code>AKIA[0-9A-Z]{16}</code>), and credential/signature key-value
+  tokens (<code>sig=</code>, <code>Signature=</code>, <code>X-Amz-Signature=</code>, <code>X-Amz-Security-Token=</code>,
+  <code>X-Goog-Signature=</code>, <code>X-Goog-Credential=</code>, <code>access_token=</code>, <code>api_key=</code>,
+  <code>SecretAccessKey</code>, <code>secret_access_key</code>, <code>password=</code>, <code>token=</code>).</li>
+<li>Both <code>ObstoreBackend</code> operation wrappers AND <code>resolve_backend()</code> config error
+  wrappers format translated messages using sanitized <code>root_uri</code> +
+  <code>scrub_error_text(str(exc))</code> and raise <strong><code>from None</code></strong> so raw <code>obstore</code>
+  exceptions carrying signed URLs or echoed config values never leak via
+  <code>__cause__</code>.</li>
+<li>Construction around <code>from_url(uri, **merged_options)</code> never logs
+  <code>storage_options</code>; production applications using <code>loguru</code> should configure
+  sinks with <code>diagnose=False</code> so local variable frames are never dumped on
+  uncaught errors.</li>
+</ul>
+<h3 id="symlink-containment-for-localstore-localsymlinkguard">Symlink Containment for <code>LocalStore</code> (<code>LocalSymlinkGuard</code>)</h3>
+<p>Because <code>object_store</code>'s <code>LocalFileSystem</code> follows symlinks, <code>ObstoreBackend</code>
+enforces containment on every <code>LocalStore</code> operation before delegating to
+<code>obstore</code>:</p>
+<ol>
+<li>Ensure <code>resolved_root</code> itself is a real directory
+   (<code>Path(store.prefix).resolve()</code>).</li>
+<li>For any key or prefix, walk each path component from <code>resolved_root</code>
+   downward: if an existing component is a symlink (<code>os.path.islink</code>), raise
+   <code>InvalidPathError</code>.</li>
+<li>Verify the target path's resolved parent and final path satisfy
+   <code>target.is_relative_to(resolved_root)</code> (else raise <code>InvalidPathError</code>).</li>
+<li>During <code>list_prefix()</code> and <code>list_with_delimiter()</code> on <code>LocalStore</code>, verify
+   returned entries do not traverse symlinks outside <code>resolved_root</code> (raising
+   <code>InvalidPathError</code> if a symlink is present under <code>blobs/</code> or <code>datasets/</code>).</li>
+</ol>
+<h3 id="updateversion-construction-for-obstore"><code>UpdateVersion</code> Construction for <code>obstore</code></h3>
+<p><code>obstore.put(..., mode=UpdateVersion)</code> raises <code>TypeError</code> if any <code>None</code> value
+is present in the <code>mode</code> dict (verified against <code>obstore 0.12.1</code>).
+<code>ObstoreBackend</code> builds the dict as:</p>
+<pre><code class="language-python">def to_obstore_update_mode(expected: ObjectVersion) -&gt; dict[str, str]:
+    mode: dict[str, str] = {}
+    if expected.e_tag is not None:
+        mode[&quot;e_tag&quot;] = expected.e_tag
+    if expected.version is not None:
+        mode[&quot;version&quot;] = expected.version
+    if not mode:
+        raise ValueError(
+            &quot;expected_version must contain at least one of e_tag or version&quot;
+        )
+    return mode
+</code></pre>
+<p>Cloud <code>object_store</code> backends use the appropriate field(s) natively (<code>If-Match</code>
+on S3/Azure, <code>ifGenerationMatch</code> on GCS; verified by integration tests on
+versioned and unversioned buckets).</p>
+<h3 id="atomic-cas-strategy-put_if_match">Atomic CAS Strategy (<code>put_if_match</code>)</h3>
+<p><strong>Precondition checked at entry for ALL backends (before any lock or I/O)</strong>:
+If <code>expected_version.e_tag is None and expected_version.version is None</code>, raise
+<code>ValueError</code> immediately.</p>
+<ol>
+<li><strong><code>MemoryStore</code>, <code>S3Store</code>, <code>GCSStore</code>, <code>AzureStore</code></strong>:</li>
+<li>Call <code>obstore.put(store, key, data, mode=to_obstore_update_mode(expected_version))</code>
+     and convert with <code>from_obstore_put_result(res)</code>.</li>
+<li>Map <code>obstore.exceptions.PreconditionError</code> to <code>PreconditionFailedError</code>.</li>
+<li>Inspect <code>obstore.exceptions.GenericError</code> for S3 HTTP <code>409 Conflict</code> /
+     <code>ConditionalRequestConflict</code> (returned by AWS S3 on simultaneous
+     conditional-put races) and map it to <code>PreconditionFailedError</code> (in
+     <code>put_if_match</code>) or <code>ObjectAlreadyExistsError</code> (in <code>put_if_absent</code>).</li>
+<li><strong><code>LocalStore</code></strong> (<code>LocalCasLock</code> + digest verification):</li>
+<li>Because <code>LocalFileSystem</code> supports atomic <code>PutMode::Create</code> natively but
+     raises <code>NotImplementedError</code> on <code>PutMode::Update</code>, <code>ObstoreBackend</code>
+     coordinates local mutable-key mutations inside
+     <code>&lt;resolved_root&gt;/.kirin-locks/</code>:<ul>
+<li>Lock timeout: <code>LOCAL_LOCK_TIMEOUT_SECONDS: float = 30.0</code>.</li>
+<li>Lock key normalization: map all <code>.kirin-probe/*</code> keys to the single
+   fixed token <code>".kirin-probe"</code> (preventing per-probe lockfile inode
+   leaks); for all other keys, use <code>key.casefold()</code> on case-insensitive
+   platforms (<code>sys.platform in {"darwin", "win32"}</code>) so aliased spellings
+   never split locks. Lock path:
+   <code>&lt;resolved_root&gt;/.kirin-locks/&lt;sha256(lock_token.encode("utf-8")).hexdigest()&gt;.lock</code>.</li>
+<li>Lock permissions (preventing <code>O_RDONLY</code> <code>flock(LOCK_EX)</code> local DoS):</li>
+<li>Default single-owner mode: directory <code>0o700</code>, lock file <code>0o600</code>.</li>
+<li>Group-shared mode: <strong>only</strong> when <code>&lt;resolved_root&gt;</code> itself is
+     group-writable (<code>bool(os.stat(resolved_root).st_mode &amp; 0o020)</code>), use
+     directory <code>0o770</code> and lock file <code>0o660</code> (masked by process umask;
+     <strong>never</strong> grant world <code>other</code> bits <code>o+rwx</code>).</li>
+<li>Create <code>&lt;resolved_root&gt;/.kirin-locks</code> via
+     <code>os.makedirs(locks_dir, mode=dir_mode, exist_ok=True)</code> and verify
+     <code>locks_dir</code> is a real directory and not a symlink (else
+     <code>InvalidPathError</code>).</li>
+<li>Acquire an in-process <code>threading.Lock</code> keyed by <code>(resolved_root,
+   lock_token)</code> (protected by an <code>os.register_at_fork(after_in_child=...)</code>
+   hook on POSIX that re-initializes the lock registry in child processes
+   so <code>fork()</code> cannot leave permanently locked entries).</li>
+<li>Open the lock file safely and acquire an exclusive OS lock with bounded
+   timeout:</li>
+<li>POSIX: <code>os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW,
+     file_mode)</code>, verify <code>stat.S_ISREG(os.fstat(fd).st_mode)</code> (else
+     <code>InvalidPathError</code>), then loop
+     <code>fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)</code> with short backoff
+     until acquired or <code>LOCAL_LOCK_TIMEOUT_SECONDS</code> expires (mapping
+     timeout to <code>StorageError</code>).</li>
+<li>Windows: open without following reparse points, verify regular file,
+     ensure 1 byte exists, <code>os.lseek(fd, 0, os.SEEK_SET)</code>, acquire
+     exclusive byte-range lock on <code>[0, 1)</code> via Win32 <code>LockFileEx</code>
+     (<code>LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY</code> retry loop) or
+     <code>msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)</code> retry loop up to
+     <code>LOCAL_LOCK_TIMEOUT_SECONDS</code> (mapping timeout to <code>StorageError</code>),
+     seeking back to <code>0</code> before unlocking.</li>
+<li><strong>Operations serialized under <code>LocalCasLock(key)</code> on <code>LocalStore</code></strong>:</li>
+<li><code>put_if_match(key, data, expected_version)</code> (always).</li>
+<li><code>put_if_absent(key, ...)</code> when <code>is_mutable_head_key(key)</code> is <code>True</code>.</li>
+<li><code>delete(key)</code> when <code>is_mutable_head_key(key)</code> is <code>True</code>.</li>
+<li><code>delete_many(keys)</code> for all keys where <code>is_mutable_head_key(key)</code> is
+     <code>True</code>, acquired in <strong>strictly sorted ascending key order</strong>
+     (<code>sorted(set(mutable_keys))</code>) and released in reverse order in
+     <code>finally</code> (prevents multi-lock deadlocks).</li>
+<li><strong>Inside <code>put_if_match</code> under <code>LocalCasLock</code></strong>:</li>
+<li>Run <code>LocalSymlinkGuard</code> on <code>key</code>.</li>
+<li>Call <code>obstore.head(store, key)</code>. If <code>FileNotFoundError</code>, raise
+      <code>PreconditionFailedError</code>.</li>
+<li>Convert via <code>current_info = from_obstore_meta(raw_meta)</code>.</li>
+<li>If <code>expected_version.e_tag is not None</code> and
+      <code>current_info.version.e_tag != expected_version.e_tag</code>, raise
+      <code>PreconditionFailedError</code>.</li>
+<li>If <code>expected_version.version is not None</code>:<ul>
+<li>Bound check: if <code>is_mutable_head_key(key)</code>, read current bytes
+    bounded by <code>HEAD_MAX_BYTES</code> (<code>65_536</code>), mapping
+    <code>PayloadTooLargeError</code> to <code>CorruptManifestError</code>; for any other
+    key, stream-hash without truncation.</li>
+<li>Verify <code>sha256(current_bytes).hexdigest() == expected_version.version</code>;
+    else raise <code>PreconditionFailedError</code>.</li>
+</ul>
+</li>
+<li>Write via <code>res = obstore.put(store, key, data, mode="overwrite")</code>
+      (atomic temp-file + <code>rename(2)</code>), and return
+      <code>from_obstore_put_result(res, version_override=sha256(data).hexdigest())</code>.</li>
+<li>Release OS lock, close fd, and release thread lock(s) in <code>finally</code>.</li>
+</ul>
+</li>
+<li><strong>Unsupported stores (e.g., injected <code>HTTPStore</code>)</strong>:</li>
+<li><code>NotImplementedError</code> or <code>obstore.exceptions.NotSupportedError</code> maps to
+     <code>StorageNotSupportedError</code>. Kirin fails loudly rather than silently
+     downgrading to an unsafe overwrite.</li>
+</ol>
+<h3 id="backend-cas-diagnostic-kirinstoragediagnostics">Backend CAS Diagnostic (<code>kirin.storage.diagnostics</code>)</h3>
+<pre><code class="language-python">def verify_cas_support(backend: StorageBackend) -&gt; None:
+    &quot;&quot;&quot;Verify backend enforces conditional writes and atomic abort semantics.
+
+    Writes an ephemeral probe key under `.kirin-probe/&lt;uuid4_hex&gt;`, checks:
+    1. put_if_absent creates key with payload b&quot;kirin-cas-probe-v1&quot; and
+       rejects a second put_if_absent with ObjectAlreadyExistsError.
+    2. put_if_match succeeds with a distinct payload b&quot;kirin-cas-probe-v2&quot;
+       (ensuring content-MD5 ETag stores change ETag) using the current
+       ObjectVersion and rejects a stale ObjectVersion with
+       PreconditionFailedError.
+    3. put_if_absent with an iterator that raises mid-stream aborts without
+       creating a second probe key.
+
+    Always deletes probe keys in a finally block.
+    Raises StorageNotSupportedError if any check fails.
+    &quot;&quot;&quot;
+</code></pre>
+<h3 id="streaming-transfers">Streaming Transfers</h3>
+<ul>
+<li><strong>Uploads (<code>put_if_absent</code>)</strong>: Accepts <code>bytes</code> or <code>Iterable[bytes]</code>. Passed
+  to <code>obstore.put(store, key, data, mode="create", chunk_size=chunk_size)</code>,
+  streaming multipart uploads without buffering the whole payload in Python
+  RAM. Verified on <code>obstore 0.12.1</code> (<code>MemoryStore</code> and <code>LocalStore</code>) to abort
+  without creating <code>key</code> when the iterator raises mid-stream. For S3/cloud
+  buckets, configure a bucket lifecycle rule to clean up incomplete multipart
+  uploads after 1–7 days in case a writer process receives <code>SIGKILL</code> mid-upload.</li>
+<li><strong>Bounded small reads (<code>get_bytes</code>)</strong>: Checks <code>raw_meta["size"] &gt; max_bytes</code>
+  first and also counts bytes while draining <code>result.stream()</code> so inaccurate
+  backend size headers cannot bypass <code>max_bytes</code>; raises <code>PayloadTooLargeError</code>
+  if exceeded.</li>
+<li><strong>Sequential streaming reads (<code>get_stream</code>)</strong>: Calls <code>obstore.get(store,
+  key)</code> and yields <code>bytes(chunk)</code> from <code>result.stream(min_chunk_size=chunk_size)</code>
+  inside a context manager.</li>
+<li><strong>Random-access / file-like reads (<code>open_reader</code>)</strong>: Wraps
+  <code>obstore.open_reader(store, key, buffer_size=buffer_size, size=size)</code> in a
+  context-managed <code>ObstoreStreamReader(io.RawIOBase)</code> (wrapped in
+  <code>io.BufferedReader</code> so <code>io.TextIOWrapper</code> works seamlessly) implementing
+  <code>read</code>, <code>readinto</code>, <code>readline</code>, <code>seek</code>, <code>tell</code>, <code>readable</code>, <code>seekable</code>,
+  <code>writable</code> (returns <code>False</code>), <code>close</code>, <code>__enter__</code>, and <code>__exit__</code>. Converts
+  <code>obstore.Bytes</code> to <code>bytes</code> and translates <code>obstore</code> exceptions during both
+  open and read calls.</li>
+</ul>
+<h3 id="listing-and-deletion-semantics">Listing and Deletion Semantics</h3>
+<ul>
+<li><strong>Segment-boundary listing</strong>: <code>list_prefix(prefix)</code> and
+  <code>list_with_delimiter(prefix)</code> validate <code>prefix</code> via
+  <code>validate_storage_prefix(prefix)</code> and pass the normalized segment prefix (or
+  <code>None</code> for <code>""</code>) to <code>obstore</code>. Both filter out any entry whose
+  <code>first_segment.casefold() in {".kirin-locks", ".kirin-probe"}</code> and enforce
+  whole path-segment boundary matching (<code>datasets/sales</code> matches only
+  <code>datasets/sales/...</code>, never <code>datasets/sales_2025/...</code>).</li>
+<li><strong>Deletion</strong>:</li>
+<li><code>delete(key, missing_ok=True)</code> catches <code>FileNotFoundError</code> when
+    <code>missing_ok=True</code> and raises <code>ObjectNotFoundError</code> when <code>missing_ok=False</code>.</li>
+<li><code>delete_many(keys, missing_ok=True)</code> validates all keys upfront, returns on
+    empty <code>keys</code>, acquires <code>LocalCasLock</code> in sorted key order on <code>LocalStore</code>
+    for any mutable <code>head.json</code> keys, chunks bulk <code>obstore.delete()</code> calls to
+    batches of <code>&lt;= 1000</code> keys (matching S3 <code>DeleteObjects</code>), and on
+    <code>FileNotFoundError</code> with <code>missing_ok=True</code> falls back to per-key deletes
+    ignoring only <code>FileNotFoundError</code> (propagating auth/I/O errors
+    immediately).</li>
+</ul>
+<h2 id="error-handling">Error Handling</h2>
+<p>Storage-layer exception hierarchy in <code>kirin.exceptions</code> (every class inherits
+from <code>KirinError</code>; domain-level exceptions such as <code>ConcurrentCommitError</code>,
+<code>CommitNotFoundError</code>, and <code>DetachedHeadError</code> are defined in the Commit Engine
+LLD, where <code>CommitEngine</code> translates head-swap <code>PreconditionFailedError</code> into
+<code>ConcurrentCommitError</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Source Condition / Exception</th>
+<th>Kirin Exception</th>
+<th>Parent Class(es)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>builtins.FileNotFoundError</code> / <code>obstore.exceptions.NotFoundError</code></td>
+<td><code>ObjectNotFoundError</code></td>
+<td><code>StorageError</code>, <code>FileNotFoundError</code></td>
+</tr>
+<tr>
+<td><code>obstore.exceptions.AlreadyExistsError</code> / S3 <code>409</code> on <code>put_if_absent</code></td>
+<td><code>ObjectAlreadyExistsError</code></td>
+<td><code>StorageError</code>, <code>FileExistsError</code></td>
+</tr>
+<tr>
+<td><code>obstore.exceptions.PreconditionError</code> / S3 <code>409</code> on <code>put_if_match</code> / local ETag or digest mismatch</td>
+<td><code>PreconditionFailedError</code></td>
+<td><code>StorageError</code></td>
+</tr>
+<tr>
+<td><code>get_bytes(..., max_bytes=...)</code> or write-side manifest size limit exceeded</td>
+<td><code>PayloadTooLargeError</code></td>
+<td><code>StorageError</code></td>
+</tr>
+<tr>
+<td><code>obstore.exceptions.UnauthenticatedError</code> / <code>PermissionDeniedError</code> / local <code>PermissionError</code></td>
+<td><code>StorageAuthError</code></td>
+<td><code>StorageError</code></td>
+</tr>
+<tr>
+<td><code>obstore.exceptions.UnknownConfigurationKeyError</code> / invalid <code>storage_options</code> / unsupported URI scheme / credentials in cloud URI</td>
+<td><code>StorageConfigError</code></td>
+<td><code>StorageError</code>, <code>ValueError</code></td>
+</tr>
+<tr>
+<td><code>obstore.exceptions.NotSupportedError</code> / <code>NotImplementedError</code> (non-<code>LocalStore</code>) / failed <code>verify_cas_support()</code></td>
+<td><code>StorageNotSupportedError</code></td>
+<td><code>StorageError</code></td>
+</tr>
+<tr>
+<td>Other <code>obstore.exceptions.BaseError</code> / <code>LocalCasLock</code> <code>OSError</code> or timeout</td>
+<td><code>StorageError</code></td>
+<td><code>KirinError</code></td>
+</tr>
+<tr>
+<td><code>obstore.exceptions.InvalidPathError</code> / invalid key, prefix, dataset name, logical path, symlink escape, <code>ELOOP</code>, invalid <code>file://</code> host/query</td>
+<td><code>InvalidPathError</code></td>
+<td><code>KirinError</code>, <code>ValueError</code></td>
+</tr>
+<tr>
+<td>Valid JSON manifest with integer <code>format_version != 1</code></td>
+<td><code>UnsupportedFormatError</code></td>
+<td><code>KirinError</code></td>
+</tr>
+<tr>
+<td>Malformed JSON, BOM, duplicate keys, <code>NaN</code>/<code>Infinity</code>, non-finite floats, out-of-range ints, depth &gt; 32, wrong field types, unknown keys, schema/invariant violations, <code>parent_hash</code> cycle</td>
+<td><code>CorruptManifestError</code></td>
+<td><code>KirinError</code></td>
+</tr>
+<tr>
+<td>Commit JCS SHA-256 mismatch, filename-stem hash mismatch, blob SHA-256/size mismatch on read/cache, Pass-2 source mutation during upload</td>
+<td><code>IntegrityError</code></td>
+<td><code>KirinError</code></td>
+</tr>
+</tbody>
+</table>
+<p>All translated <code>StorageError</code> messages embed sanitized <code>root_uri</code>, <code>key</code> (when
+applicable), and <code>scrub_error_text(str(exc))</code> and suppress raw <code>__cause__</code>
+(<code>from None</code>) so signed URLs or tokens cannot leak.</p>
+<h2 id="edge-cases">Edge Cases</h2>
+<ul>
+<li><strong>Concurrent local writers (threads or processes)</strong>: <code>LocalCasLock</code> in
+  <code>&lt;root&gt;/.kirin-locks/</code> plus content-digest verification serialize all
+  mutations to <code>head.json</code>; the second writer receives
+  <code>PreconditionFailedError</code>. Works across containers and differing <code>$TMPDIR</code>
+  values sharing the same local repository mount.</li>
+<li><strong>Shared multi-user local repositories</strong>: <code>.kirin-locks/</code> defaults to <code>0o700</code>
+  (lock files <code>0o600</code>), making local repositories single-user by default so
+  other local users cannot hold <code>O_RDONLY</code> <code>flock(LOCK_EX)</code> locks. When
+  <code>&lt;root&gt;</code> is explicitly configured as group-writable (mode bit <code>0o020</code>),
+  <code>.kirin-locks/</code> widens to <code>0o770</code>/<code>0o660</code> (never world-readable/writable) for
+  a dedicated writer group. Multi-host or multi-tenant shared repositories must
+  use a native object store (S3, GCS, Azure, MinIO, R2) because advisory OS
+  locks do not span NFS/SMB hosts.</li>
+<li><strong>Process <code>fork()</code> safety</strong>: <code>os.register_at_fork(after_in_child=...)</code> clears
+  the in-process lock registry after <code>fork()</code> on POSIX so child processes never
+  inherit deadlocked <code>threading.Lock</code> instances.</li>
+<li><strong>Lock file lifecycle</strong>: Lock files in <code>&lt;root&gt;/.kirin-locks/</code> are zero-byte
+  (1-byte on Windows) coordination files that are never unlinked while active
+  (unlinking an <code>flock</code>'d file breaks mutual exclusion for subsequent openers).</li>
+<li><strong>Residual <code>head.json</code> rollback risk</strong>: Commit manifests are hash-verified
+  and <code>dataset_name</code>-bound (forged commits are rejected), but <code>head.json</code> is
+  not externally signed or anchored; an attacker with direct bucket write
+  access could roll <code>head.json</code> back to an earlier valid commit. External
+  signing/anchoring is out of scope for v1.</li>
+<li><strong>Empty files (0 bytes)</strong>: <code>put_if_absent</code> stores a 0-byte blob under SHA-256
+  <code>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>;
+  <code>get_stream</code> yields zero chunks cleanly.</li>
+<li><strong>Root listing (<code>prefix=""</code>)</strong>: Maps to <code>None</code> in <code>obstore.list</code> /
+  <code>list_with_delimiter</code> and excludes <code>.kirin-locks</code> and <code>.kirin-probe</code>.</li>
+<li><strong>Trailing slashes on root URIs</strong>: Normalized by <code>sanitize_uri()</code> so
+  <code>s3://bucket/prefix/</code> and <code>s3://bucket/prefix</code> share one canonical <code>root_uri</code>.</li>
+<li><strong>S3-compatible servers that silently ignore <code>If-Match</code></strong>: Cannot be detected
+  by HTTP error codes alone; callers targeting third-party S3-compatible
+  endpoints should run <code>verify_cas_support(backend)</code> before production use.</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong><code>obstore</code></strong>: Rust-backed object storage I/O (local, memory, S3, GCS,
+  Azure, injected HTTP) — imported only by <code>kirin.storage.obstore_backend</code>.</li>
+<li><strong><code>loguru</code></strong>: Structured logging (logs sanitized <code>root_uri</code> and keys only;
+  never logs <code>storage_options</code> or raw credentials).</li>
+<li><strong>Python standard library</strong>: <code>contextlib</code>, <code>ctypes</code> (Windows lock),
+  <code>dataclasses</code>, <code>datetime</code>, <code>fcntl</code> / <code>msvcrt</code>, <code>hashlib</code>, <code>io</code>, <code>json</code>,
+  <code>math</code>, <code>os</code>, <code>pathlib</code>, <code>re</code>, <code>stat</code>, <code>sys</code>, <code>threading</code>, <code>time</code>, <code>types</code>,
+  <code>typing</code>, <code>unicodedata</code>, <code>urllib.parse</code>, <code>urllib.request</code>, <code>uuid</code>, <code>weakref</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+<li><a href="../backend-operations-EARS/">Backend Operations EARS</a></li>
+<li><a href="../conditional-writes-EARS/">Conditional Writes EARS</a></li>
+<li><a href="../storage-format-EARS/">Storage Format EARS</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

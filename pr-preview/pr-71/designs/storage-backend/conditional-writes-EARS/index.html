@@ -1,0 +1,708 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Conditional Writes - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#conditional-writes-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Conditional Writes - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#create-if-absent-put_if_absent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create-If-Absent (put_if_absent)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compare-and-swap-updates-put_if_match" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compare-and-Swap Updates (put_if_match)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-filesystem-cas-emulation-localcaslock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local Filesystem CAS Emulation (LocalCasLock)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backend-cas-diagnostic-verify_cas_support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend CAS Diagnostic (verify_cas_support)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="conditional-writes-ears">Conditional Writes - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="create-if-absent-put_if_absent">Create-If-Absent (<code>put_if_absent</code>)</h2>
+<ul>
+<li>[x] <strong>STOR-CAS-001</strong>: If <code>put_if_absent</code> is called with <code>chunk_size</code> outside
+  <code>[1, MAX_CHUNK_SIZE]</code>, then the system shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>STOR-CAS-002</strong>: When <code>put_if_absent</code> is called for an absent key with
+  <code>bytes</code> or an <code>Iterable[bytes]</code>, the system shall consume <code>Iterable[bytes]</code>
+  incrementally without buffering the whole payload in Python memory,
+  atomically create the object, and return an <code>ObjectVersion</code>.</li>
+<li>[x] <strong>STOR-CAS-003</strong>: If <code>put_if_absent</code> is called for a key that already
+  exists (including S3 HTTP <code>409</code> conflict on create), then the system shall
+  raise <code>ObjectAlreadyExistsError</code> without overwriting the existing object.</li>
+<li>[x] <strong>STOR-CAS-004</strong>: If an <code>Iterable[bytes]</code> passed to <code>put_if_absent</code>
+  raises any exception before exhaustion, then the system shall abort the
+  upload without creating or publishing the target key and propagate the
+  exception.</li>
+<li>[x] <strong>STOR-CAS-005</strong>: When <code>put_if_absent</code> is called with <code>b""</code> or an empty
+  iterator, the system shall store a 0-byte object atomically and return its
+  <code>ObjectVersion</code>.</li>
+</ul>
+<h2 id="compare-and-swap-updates-put_if_match">Compare-and-Swap Updates (<code>put_if_match</code>)</h2>
+<ul>
+<li>[x] <strong>STOR-CAS-010</strong>: If <code>put_if_match</code> is called with an <code>ObjectVersion</code>
+  where both <code>e_tag</code> and <code>version</code> are <code>None</code>, then the system shall raise
+  <code>ValueError</code> before acquiring any lock or performing storage I/O on all
+  backends.</li>
+<li>[x] <strong>STOR-CAS-011</strong>: When <code>put_if_match</code> is called on <code>MemoryStore</code>,
+  <code>S3Store</code>, <code>GCSStore</code>, or <code>AzureStore</code>, the system shall pass only non-<code>None</code>
+  <code>e_tag</code> and <code>version</code> keys in <code>obstore</code>'s <code>UpdateVersion</code> dictionary and
+  return the updated <code>ObjectVersion</code>.</li>
+<li>[x] <strong>STOR-CAS-012</strong>: If <code>put_if_match</code> targets a missing key or encounters a
+  version mismatch (including <code>obstore.exceptions.PreconditionError</code> or S3 HTTP
+  <code>409</code> <code>ConditionalRequestConflict</code>), then the system shall raise
+  <code>PreconditionFailedError</code> without modifying the stored object.</li>
+<li>[x] <strong>STOR-CAS-013</strong>: If <code>put_if_match</code> is invoked on a non-<code>LocalStore</code>
+  backend that raises <code>NotImplementedError</code> or <code>NotSupportedError</code> (such as an
+  injected <code>HTTPStore</code>), then the system shall raise
+  <code>StorageNotSupportedError</code>.</li>
+</ul>
+<h2 id="local-filesystem-cas-emulation-localcaslock">Local Filesystem CAS Emulation (<code>LocalCasLock</code>)</h2>
+<ul>
+<li>[x] <strong>STOR-CAS-020</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>, <code>get_bytes</code>,
+  <code>put_if_absent</code> with <code>bytes</code>, and <code>put_if_match</code> shall populate
+  <code>ObjectVersion.version</code> with <code>sha256(data).hexdigest()</code>.</li>
+<li>[x] <strong>STOR-CAS-021</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>, <code>head</code>,
+  <code>list_prefix</code>, <code>list_with_delimiter</code>, and <code>put_if_absent</code> with
+  <code>Iterable[bytes]</code> shall populate <code>ObjectVersion.version</code> as <code>None</code>.</li>
+<li>[x] <strong>STOR-CAS-022</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>, the system
+  shall serialize <code>put_if_match</code>, mutable <code>head.json</code> <code>put_if_absent</code>, mutable
+  <code>head.json</code> <code>delete</code>, and mutable <code>head.json</code> keys in <code>delete_many</code> under
+  <code>LocalCasLock</code> stored at <code>&lt;resolved_root&gt;/.kirin-locks/&lt;sha256(token)&gt;.lock</code>.</li>
+<li>[x] <strong>STOR-CAS-023</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>,
+  <code>LocalCasLock</code> shall map all <code>.kirin-probe/*</code> keys to the single lock token
+  <code>".kirin-probe"</code> and case-fold all other lock tokens on <code>darwin</code> and <code>win32</code>.</li>
+<li>[x] <strong>STOR-CAS-024</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>, the system
+  shall never unlink active lock files under <code>&lt;resolved_root&gt;/.kirin-locks/</code>.</li>
+<li>[x] <strong>STOR-CAS-025</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code> on POSIX,
+  <code>LocalCasLock</code> shall create <code>.kirin-locks/</code> with mode <code>0o700</code> and lock files
+  with mode <code>0o600</code> by default, widen only to <code>0o770</code> and <code>0o660</code> (masked by
+  umask, never granting <code>other</code> bits) when <code>&lt;resolved_root&gt;</code> has group-write
+  bit <code>0o020</code> set, and verify <code>.kirin-locks/</code> is a real directory and not a
+  symlink (raising <code>InvalidPathError</code> on violation).</li>
+<li>[x] <strong>STOR-CAS-026</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code> on POSIX,
+  <code>LocalCasLock</code> shall open lock files with <code>O_CREAT | O_RDWR | O_NOFOLLOW</code>,
+  verify <code>stat.S_ISREG</code> (raising <code>InvalidPathError</code> on symlinks or special
+  files), and retry <code>fcntl.flock(fd, LOCK_EX | LOCK_NB)</code> up to
+  <code>LOCAL_LOCK_TIMEOUT_SECONDS = 30.0</code>, raising <code>StorageError</code> on timeout.</li>
+<li>[x] <strong>STOR-CAS-027</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code> on Windows,
+  <code>LocalCasLock</code> shall verify <code>.kirin-locks/</code> is a real directory and not a
+  symlink or junction (<code>InvalidPathError</code>), open lock files without following
+  reparse points, verify a regular file (<code>InvalidPathError</code>), seek to byte
+  offset <code>0</code> before locking and unlocking, acquire an exclusive lock on byte
+  range <code>[0, 1)</code> up to <code>30.0</code> seconds, and raise <code>StorageError</code> on timeout.</li>
+<li>[x] <strong>STOR-CAS-028</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code>,
+  <code>delete_many</code> shall acquire <code>LocalCasLock</code> for all mutable <code>head.json</code> keys
+  in strictly sorted ascending order and release all acquired locks in reverse
+  order in <code>finally</code>.</li>
+<li>[x] <strong>STOR-CAS-029</strong>: Where <code>ObstoreBackend</code> wraps a <code>LocalStore</code> on POSIX,
+  the system shall register an <code>os.register_at_fork(after_in_child=...)</code> hook
+  that clears and re-initializes the in-process lock registry in child
+  processes.</li>
+<li>[x] <strong>STOR-CAS-030</strong>: When <code>LocalStore</code> executes <code>put_if_match</code> under
+  <code>LocalCasLock</code>, the system shall run <code>LocalSymlinkGuard</code>, verify the key
+  exists (<code>PreconditionFailedError</code> if absent), verify <code>e_tag</code> when
+  <code>expected_version.e_tag</code> is set, verify SHA-256 of current bytes (bounded by
+  <code>HEAD_MAX_BYTES</code> for mutable head keys, mapping <code>PayloadTooLargeError</code> to
+  <code>CorruptManifestError</code>) when <code>expected_version.version</code> is set, and write via
+  atomic rename on match.</li>
+</ul>
+<h2 id="backend-cas-diagnostic-verify_cas_support">Backend CAS Diagnostic (<code>verify_cas_support</code>)</h2>
+<ul>
+<li>[x] <strong>STOR-CAS-040</strong>: When <code>verify_cas_support(backend)</code> runs Check 1, the
+  system shall create an ephemeral probe key under <code>.kirin-probe/&lt;uuid4_hex&gt;</code>
+  with <code>b"kirin-cas-probe-v1"</code> via <code>put_if_absent</code> and assert that a second
+  <code>put_if_absent</code> on that key raises <code>ObjectAlreadyExistsError</code>.</li>
+<li>[x] <strong>STOR-CAS-041</strong>: When <code>verify_cas_support(backend)</code> runs Check 2, the
+  system shall update the probe key via <code>put_if_match</code> with distinct payload
+  <code>b"kirin-cas-probe-v2"</code> using its current <code>ObjectVersion</code> and assert that
+  reusing the stale <code>ObjectVersion</code> raises <code>PreconditionFailedError</code>.</li>
+<li>[x] <strong>STOR-CAS-042</strong>: When <code>verify_cas_support(backend)</code> runs Check 3, the
+  system shall call <code>put_if_absent</code> on a second <code>.kirin-probe/&lt;uuid4_hex&gt;</code> key
+  with an iterator that raises mid-stream and assert that the key does not
+  exist afterward.</li>
+<li>[x] <strong>STOR-CAS-043</strong>: If any check inside <code>verify_cas_support(backend)</code> fails
+  to enforce conditional or abort semantics, then the system shall raise
+  <code>StorageNotSupportedError</code>.</li>
+<li>[x] <strong>STOR-CAS-044</strong>: The system shall delete every probe key created by
+  <code>verify_cas_support</code> inside a <code>finally</code> block on both passing and failing
+  runs.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

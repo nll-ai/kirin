@@ -1,0 +1,776 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Commit Protocol - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#commit-protocol-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Commit Protocol - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#construction-dataset-validation-lifecycle-commitengine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Construction, Dataset Validation &amp; Lifecycle (CommitEngine)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upfront-commit-input-validation-zero-io-before-passing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upfront Commit Input Validation (Zero I/O Before Passing)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-step-crash-safe-commit-protocol-skip_if_no_changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3-Step Crash-Safe Commit Protocol &amp; skip_if_no_changes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lookup-history-traversal-diffing-exceptions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lookup, History Traversal, Diffing &amp; Exceptions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="commit-protocol-ears">Commit Protocol - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="construction-dataset-validation-lifecycle-commitengine">Construction, Dataset Validation &amp; Lifecycle (<code>CommitEngine</code>)</h2>
+<ul>
+<li>[x] <strong>ENG-CMT-001</strong>: The system shall expose <code>backend</code>, <code>blob_store</code>, and
+  <code>max_manifest_bytes</code> as read-only properties on <code>CommitEngine</code>, and shall
+  validate <code>dataset_name</code> via <code>validate_dataset_name()</code> before constructing any
+  storage key at the entry of every <code>CommitEngine</code> public method.</li>
+<li>[x] <strong>ENG-CMT-002</strong>: Where <code>blob_store=None</code> is passed to <code>CommitEngine</code>, the
+  system shall construct <code>BlobStore(backend)</code>.</li>
+<li>[x] <strong>ENG-CMT-003</strong>: When <code>CommitEngine.dataset_exists(dataset_name)</code> is
+  called, the system shall return <code>backend.exists(head_key(dataset_name))</code>.</li>
+<li>[x] <strong>ENG-CMT-004</strong>: When <code>CommitEngine.list_datasets()</code> is called, the
+  system shall list child prefixes under <code>datasets_prefix()</code>, skip invalid
+  directory names with an <code>{!r}</code>-escaped <code>loguru</code> warning, filter to names
+  where <code>backend.exists(head_key(name))</code> is <code>True</code>, and return the sorted list.</li>
+<li>[x] <strong>ENG-CMT-005</strong>: When <code>CommitEngine.read_head(dataset_name)</code> reads
+  <code>head.json</code>, the system shall call <code>backend.get_bytes(head_key(dataset_name),
+  max_bytes=HEAD_MAX_BYTES)</code>, return <code>None</code> on <code>ObjectNotFoundError</code>, map
+  <code>PayloadTooLargeError</code> to <code>CorruptManifestError</code>, and return
+  <code>(HeadManifest, resp.info.version)</code> without sourcing the CAS token from
+  <code>backend.head</code>.</li>
+<li>[x] <strong>ENG-CMT-006</strong>: When <code>CommitEngine.create_dataset(dataset_name,
+  description="", exist_ok=False)</code> is called, the system shall validate
+  <code>description</code> (<code>type(v) is str</code>, strict UTF-8, no <code>{"Cc", "Cf", "Cs"}</code> except
+  <code>\n</code>/<code>\t</code>, raising <code>ValueError</code>; encoded <code>head.json &lt;= HEAD_MAX_BYTES</code>,
+  raising <code>PayloadTooLargeError</code>), write <code>head.json</code> with <code>head=None</code> and
+  <code>commit_count=0</code> via <code>backend.put_if_absent</code>, and return the created
+  <code>HeadManifest</code>.</li>
+<li>[x] <strong>ENG-CMT-007</strong>: If <code>CommitEngine.create_dataset</code> encounters
+  <code>ObjectAlreadyExistsError</code> with <code>exist_ok=False</code>, then the system shall raise
+  <code>DatasetAlreadyExistsError</code>.</li>
+<li>[x] <strong>ENG-CMT-008</strong>: If <code>CommitEngine.create_dataset</code> encounters
+  <code>ObjectAlreadyExistsError</code> with <code>exist_ok=True</code>, then the system shall
+  re-read and return the existing <code>HeadManifest</code>, raising
+  <code>ConcurrentCommitError</code> if deleted concurrently.</li>
+<li>[x] <strong>ENG-CMT-009</strong>: When <code>CommitEngine.update_description(dataset_name,
+  description)</code> is called, the system shall validate <code>description</code> with the
+  same rules as <code>create_dataset</code>, read <code>(head, version)</code> via <code>read_head</code>
+  (raising <code>DatasetNotFoundError</code> if <code>None</code>), preserve <code>head.head</code> and
+  <code>head.commit_count</code>, update <code>description</code> and <code>updated_at=utc_now()</code>, swap
+  via <code>backend.put_if_match</code>, and translate <code>PreconditionFailedError</code> to
+  <code>ConcurrentCommitError</code>.</li>
+<li>[x] <strong>ENG-CMT-050</strong>: When <code>CommitEngine.delete_dataset(dataset_name,
+  missing_ok=False)</code> is called, the system shall delete <code>head.json</code> first
+  (mapping <code>ObjectNotFoundError</code> to <code>DatasetNotFoundError</code> when
+  <code>missing_ok=False</code>), delete all objects under <code>commits_prefix(dataset_name)</code>
+  via <code>delete_many(missing_ok=True)</code>, and leave shared objects under <code>blobs/</code>
+  untouched.</li>
+</ul>
+<h2 id="upfront-commit-input-validation-zero-io-before-passing">Upfront Commit Input Validation (Zero I/O Before Passing)</h2>
+<ul>
+<li>[x] <strong>ENG-CMT-010</strong>: If <code>CommitEngine.commit</code> receives a <code>message</code> that is
+  not a <code>str</code>, is blank after <code>.strip()</code>, fails strict UTF-8, exceeds
+  <code>MESSAGE_MAX_BYTES</code>, or contains <code>{"Cc", "Cf", "Cs"}</code> other than <code>\n</code>/<code>\t</code>,
+  then the system shall raise <code>ValueError</code> before performing any storage I/O.</li>
+<li>[x] <strong>ENG-CMT-011</strong>: If <code>CommitEngine.commit</code> receives empty <code>add_files</code> and
+  empty <code>remove_files</code>, then the system shall raise <code>EmptyCommitError</code> before
+  performing any storage I/O.</li>
+<li>[x] <strong>ENG-CMT-012</strong>: When <code>CommitEngine.commit</code> normalizes <code>add_files</code> and
+  <code>remove_files</code> via <code>normalize_logical_path()</code>, the system shall reject
+  case-folded duplicate paths inside <code>add_files</code> (<code>InvalidPathError</code>), reject
+  exact duplicate paths inside <code>remove_files</code> (<code>InvalidPathError</code>), and reject
+  exact-path overlap between <code>add_files</code> and <code>remove_files</code> (<code>ValueError</code>)
+  before any storage I/O.</li>
+<li>[x] <strong>ENG-CMT-013</strong>: If any <code>FileAddition.content_type</code> (when not <code>None</code>)
+  fails <code>type(v) is str</code>, exceeds <code>CONTENT_TYPE_MAX_LEN</code> (<code>255</code>) ASCII
+  characters, fails <code>type/subtype</code> token syntax before optional <code>;</code> parameters,
+  or contains control/CR/LF/bidi characters, then <code>CommitEngine.commit</code> shall
+  raise <code>ValueError</code> before any storage I/O.</li>
+<li>[x] <strong>ENG-CMT-014</strong>: If any tag in <code>CommitEngine.commit</code> is not a non-empty
+  strict UTF-8 <code>str</code> free of <code>{"Cc", "Cf", "Cs"}</code> characters, then the system
+  shall raise <code>ValueError</code> before any storage I/O, and valid <code>tags</code> shall be
+  deduplicated preserving first-seen order.</li>
+<li>[x] <strong>ENG-CMT-015</strong>: If commit <code>metadata</code> (when not <code>None</code>) or any
+  <code>FileAddition.metadata</code> is not a <code>Mapping</code> with <code>str</code> keys, or fails
+  <code>dumps_jcs(metadata, max_depth=31)</code> for commit metadata or <code>dumps_jcs(meta,
+  max_depth=29)</code> for per-file metadata (including non-finite numbers, ints
+  outside <code>[-(2**53 - 1), 2**53 - 1]</code>, or non-JSON types), then
+  <code>CommitEngine.commit</code> shall raise <code>ValueError</code> before any storage I/O.</li>
+<li>[x] <strong>ENG-CMT-016</strong>: If <code>expected_parent</code> passed to <code>CommitEngine.commit</code> is
+  neither <code>UNSET</code> nor <code>None</code>, then the system shall validate <code>expected_parent</code>
+  via <code>validate_sha256</code> before any storage I/O.</li>
+</ul>
+<h2 id="3-step-crash-safe-commit-protocol-skip_if_no_changes">3-Step Crash-Safe Commit Protocol &amp; <code>skip_if_no_changes</code></h2>
+<ul>
+<li>[x] <strong>ENG-CMT-020</strong>: If <code>CommitEngine.commit</code> receives an explicit
+  <code>expected_parent</code> (<code>is not UNSET</code>) that does not equal the live
+  <code>head.json</code>'s <code>head</code> hash (or <code>None</code> when absent or empty), then the system
+  shall raise <code>ConcurrentCommitError</code> before uploading blobs or writing a
+  manifest.</li>
+<li>[x] <strong>ENG-CMT-021</strong>: When <code>CommitEngine.commit</code> applies <code>remove_files</code> to the
+  parent commit's files, the system shall raise <code>CommitFileNotFoundError</code> for
+  any path absent from the parent and shall permit atomic case-only renames
+  (removing <code>raw/data.csv</code> and adding <code>raw/Data.csv</code> in one commit) by applying
+  removals prior to the sequential collision precheck.</li>
+<li>[x] <strong>ENG-CMT-022</strong>: If the sequential pre-upload collision check detects a
+  case-folded duplicate against a differently-cased existing key or a
+  case-folded segment-prefix collision (existing-vs-added or added-vs-added),
+  then <code>CommitEngine.commit</code> shall raise <code>InvalidPathError</code> before uploading
+  any blob.</li>
+<li>[x] <strong>ENG-CMT-023</strong>: When <code>CommitEngine.commit</code> executes Step 1 for each
+  <code>FileAddition</code> whose <code>content_type</code> is <code>None</code>, the system shall infer
+  <code>content_type</code> via <code>mimetypes.guess_type(norm_path, strict=False)[0]</code>
+  (validated against the <code>content_type</code> rule when non-<code>None</code>) and tally
+  <code>uploaded_blobs</code> and <code>deduplicated_blobs</code> from <code>BlobStore.put_blob</code>.</li>
+<li>[x] <strong>ENG-CMT-024</strong>: If <code>skip_if_no_changes=True</code> and <code>parent_hash is not
+  None</code> and canonical <code>dumps_jcs</code> bytes of <code>next_files</code> equal canonical
+  <code>dumps_jcs</code> bytes of <code>parent.files</code>, then <code>CommitEngine.commit</code> shall
+  revalidate <code>head.json</code> atomically via <code>backend.put_if_match(head_key(name),
+  raw_head_bytes, head_version)</code> and return <code>CommitResult(manifest=parent,
+  head=head, skipped=True, uploaded_blobs=..., deduplicated_blobs=...)</code> without
+  writing a commit manifest.</li>
+<li>[x] <strong>ENG-CMT-025</strong>: If the <code>skip_if_no_changes</code> <code>put_if_match</code> revalidation
+  raises <code>PreconditionFailedError</code>, then <code>CommitEngine.commit</code> shall raise
+  <code>ConcurrentCommitError</code>.</li>
+<li>[x] <strong>ENG-CMT-026</strong>: When <code>CommitEngine.commit</code> executes Step 2, the system
+  shall compute <code>commit_hash</code> via RFC 8785 JCS SHA-256 (including
+  <code>dataset_name</code>, excluding <code>hash</code>), serialize via
+  <code>serialize_commit_manifest(manifest, max_bytes=self.max_manifest_bytes)</code>,
+  write <code>commits/&lt;commit_hash&gt;.json</code> via <code>backend.put_if_absent</code>, and on
+  <code>ObjectAlreadyExistsError</code> re-read via <code>backend.get_bytes(...,
+  max_bytes=self.max_manifest_bytes)</code> and verify via <code>parse_commit_manifest</code>
+  (raising <code>IntegrityError</code> on tamper).</li>
+<li>[x] <strong>ENG-CMT-027</strong>: When <code>CommitEngine.commit</code> executes Step 3, the system
+  shall build <code>new_head</code> preserving <code>prior_desc</code>, incrementing <code>commit_count =
+  prior_count + 1</code>, and setting <code>updated_at = now_utc</code>, write via
+  <code>backend.put_if_match</code> when <code>head.json</code> existed or <code>backend.put_if_absent</code>
+  when absent, and return <code>CommitResult(manifest=manifest, head=new_head,
+  skipped=False, uploaded_blobs=..., deduplicated_blobs=...)</code>.</li>
+<li>[x] <strong>ENG-CMT-028</strong>: If Step 3 raises <code>PreconditionFailedError</code> (on existing
+  <code>head.json</code>) or <code>ObjectAlreadyExistsError</code> (on initial <code>head.json</code>), then
+  <code>CommitEngine.commit</code> shall raise <code>ConcurrentCommitError</code> leaving prior
+  <code>head.json</code> intact.</li>
+<li>[x] <strong>ENG-CMT-029</strong>: If <code>CommitEngine.commit</code> fails during Step 1 or after
+  Step 2 before Step 3, then the system shall leave <code>head.json</code> pointing to its
+  previous valid commit without modifying <code>head.json</code>.</li>
+<li>[x] <strong>ENG-CMT-030</strong>: If <code>commit_cache.put_commit</code> or
+  <code>commit_cache.get_commit</code> raises an error during commit or read, then
+  <code>CommitEngine</code> shall log a <code>loguru</code> warning and continue without failing the
+  commit or read operation.</li>
+</ul>
+<h2 id="lookup-history-traversal-diffing-exceptions">Lookup, History Traversal, Diffing &amp; Exceptions</h2>
+<ul>
+<li>[x] <strong>ENG-CMT-040</strong>: When <code>CommitEngine.resolve_commit_ref</code> is called, the
+  system shall reject refs not matching <code>re.fullmatch(r"[0-9a-f]{4,64}", ref)</code>
+  with <code>ValueError</code>, return 64-char hashes directly in O(1), and resolve
+  4–63-char prefixes by walking reachable history from <code>head.json</code> (raising
+  <code>CommitNotFoundError</code> on zero matches and <code>AmbiguousCommitError</code> on two or
+  more matches so orphan manifests never shadow live history).</li>
+<li>[x] <strong>ENG-CMT-041</strong>: When <code>CommitEngine.get_commit</code> loads a commit, the
+  system shall consult optional <code>CommitCache</code> first, fetch via
+  <code>backend.get_bytes(commit_key(name, full_hash),
+  max_bytes=self.max_manifest_bytes)</code> on miss (mapping <code>ObjectNotFoundError</code> to
+  <code>CommitNotFoundError</code> and <code>PayloadTooLargeError</code> to <code>CorruptManifestError</code>),
+  verify via <code>parse_commit_manifest</code>, and call <code>commit_cache.put_commit</code>.</li>
+<li>[x] <strong>ENG-CMT-042</strong>: When <code>CommitEngine.iter_history(dataset_name,
+  start_ref=None, limit=None)</code> is called, the system shall validate <code>limit</code>
+  (<code>None</code> or <code>type(limit) is int and limit &gt;= 0</code>, else <code>ValueError</code>) and
+  resolve <code>head.json</code> or <code>start_ref</code> eagerly at call time (raising
+  <code>DatasetNotFoundError</code> when <code>start_ref is None</code> and <code>head.json</code> is absent,
+  and yielding zero items when <code>limit == 0</code> on a valid dataset).</li>
+<li>[x] <strong>ENG-CMT-043</strong>: When <code>CommitEngine.iter_history</code> traverses commits, the
+  system shall raise <code>CommitNotFoundError</code> if an explicit <code>start_ref</code> is absent
+  at <code>step == 0</code>, raise <code>CorruptManifestError</code> if <code>head.head</code> or any subsequent
+  <code>parent_hash</code> manifest is missing, and raise <code>CorruptManifestError</code> if any
+  <code>parent_hash</code> cycle is detected via a <code>visited</code> set.</li>
+<li>[x] <strong>ENG-CMT-044</strong>: When <code>diff_commits(older, newer)</code> compares two
+  <code>CommitManifest</code> instances without I/O, the system shall return a frozen
+  <code>CommitDiff</code> with sorted <code>MappingProxyType</code> file and metadata diffs comparing
+  file entries and metadata values via canonical <code>dumps_jcs</code> bytes so <code>1</code> and
+  <code>True</code> (and <code>0</code> and <code>False</code>) always register as modified.</li>
+<li>[x] <strong>ENG-CMT-045</strong>: When any <code>KirinError</code> subclass (including <code>KeyError</code>
+  subclasses <code>CommitNotFoundError</code> and <code>DatasetNotFoundError</code>) is formatted via
+  <code>str(exc)</code>, the system shall return the plain error message without extra
+  single-quote wrapping. (<code>CommitEngine</code> itself is detached-agnostic;
+  <code>DetachedHeadError</code> is raised by <code>Dataset</code> and pinned in
+  <code>../python-api/catalog-dataset-api-EARS.md</code>.)</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Commit Engine &amp; Concurrency LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

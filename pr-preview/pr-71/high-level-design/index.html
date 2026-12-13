@@ -1,0 +1,1335 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+        <link rel="prev" href="..">
+      
+      
+        <link rel="next" href="../designs/storage-backend/LLD/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>High-Level Design - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#kirin-high-level-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              High-Level Design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem-statement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem Statement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target Users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#on-disk-storage-layout-format-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On-Disk Storage Layout (Format v1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-design-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key Design Decisions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Key Design Decisions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decision-1-pure-python-core-obstore-storage-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 1: Pure Python Core + obstore Storage Backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-2-hash-only-blobs-immutable-commits-cas-headjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 2: Hash-Only Blobs + Immutable Commits + CAS head.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-3-support-nested-logical-relative-paths-in-manifests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 3: Support Nested Logical Relative Paths in Manifests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-4-streaming-io-and-verified-content-addressed-local-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 4: Streaming I/O and Verified Content-Addressed Local Cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-5-library-first-core-with-strict-dependency-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 5: Library-First Core with Strict Dependency Boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-6-catalog-scoped-garbage-collection-with-maintenance-quiescence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 6: Catalog-Scoped Garbage Collection with Maintenance Quiescence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-7-explicit-cloud-configuration-pluggable-auth-proxy-injection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 7: Explicit Cloud Configuration, Pluggable Auth &amp; Proxy Injection
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risks-and-mitigations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Risks and Mitigations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-designs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Designs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../designs/storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../designs/commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../designs/local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../designs/python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../designs/auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problem-statement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problem Statement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#target-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target Users
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#architecture-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture Overview
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Architecture Overview">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#on-disk-storage-layout-format-v1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        On-Disk Storage Layout (Format v1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#key-design-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key Design Decisions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Key Design Decisions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#decision-1-pure-python-core-obstore-storage-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 1: Pure Python Core + obstore Storage Backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-2-hash-only-blobs-immutable-commits-cas-headjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 2: Hash-Only Blobs + Immutable Commits + CAS head.json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-3-support-nested-logical-relative-paths-in-manifests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 3: Support Nested Logical Relative Paths in Manifests
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-4-streaming-io-and-verified-content-addressed-local-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 4: Streaming I/O and Verified Content-Addressed Local Cache
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-5-library-first-core-with-strict-dependency-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 5: Library-First Core with Strict Dependency Boundaries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-6-catalog-scoped-garbage-collection-with-maintenance-quiescence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 6: Catalog-Scoped Garbage Collection with Maintenance Quiescence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#decision-7-explicit-cloud-configuration-pluggable-auth-proxy-injection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision 7: Explicit Cloud Configuration, Pluggable Auth &amp; Proxy Injection
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risks-and-mitigations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Risks and Mitigations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-designs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Designs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="kirin-high-level-design">Kirin - High-Level Design</h1>
+<p><strong>Created</strong>: 2026-12-11</p>
+<h2 id="problem-statement">Problem Statement</h2>
+<p>Data scientists and ML engineers need a simple way to version collections of
+files (datasets, checkpoints, figures, and pipeline outputs) on local disks and
+cloud object stores. Git handles code well, but it struggles with large binary
+files and forces users into branching and merge workflows that rarely fit data
+artifacts.</p>
+<p>The current Kirin implementation (v0.0.15, ~8,500 lines) drifted away from its
+original goal of a small, reliable versioning library:</p>
+<ul>
+<li><strong>Tangled responsibilities</strong>: <code>Dataset</code> (~1,030 lines) mixes storage I/O,
+  cloud auth flags, scikit-learn serialization, plot rendering, Python
+  call-stack inspection, notebook source detection, and HTML widgets.</li>
+<li><strong>Heavy core dependencies</strong>: Installing the library pulls in FastAPI,
+  Uvicorn, Jinja2, Pillow, Keyring, Boto3, <code>s3fs</code>, <code>gcsfs</code>, <code>anywidget</code>, and
+  <code>ipynbname</code>, even for local file versioning.</li>
+<li><strong>Unsafe storage and memory model</strong>: Commits rewrite a single mutable
+  <code>commits.json</code> file (causing silent overwrites on concurrent writes), blobs
+  duplicate bytes when renamed, files are read fully into RAM during hashing
+  and open operations, and per-dataset orphan cleanup can delete blobs still
+  referenced by sibling datasets in the same catalog.</li>
+<li><strong>Cloud I/O friction</strong>: Relying on <code>fsspec</code> brings heavy provider libraries,
+  isolated-environment SSL certificate workarounds (<code>setup_ssl.py</code>), async
+  event-loop conflicts inside notebooks, and inconsistent conditional-write
+  semantics across S3, GCS, Azure, and local storage.</li>
+</ul>
+<p>This redesign starts over from a <strong>library-first</strong> foundation with a small
+pure-Python core, a language-neutral immutable storage format, and a Rust-backed
+object-store layer (<code>obstore</code>).</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Minimal, reliable Python library first</strong> - Deliver a small, cleanly
+   layered package (<code>Catalog</code>, <code>Dataset</code>, <code>Commit</code>, <code>File</code>) with minimal
+   dependencies and zero web, UI, or ML-framework coupling.</li>
+<li><strong>Crash-safe, concurrent-safe storage</strong> - Store immutable blobs and
+   immutable commits on local disks and cloud object stores (S3, GCS, Azure,
+   S3-compatible stores) with atomic head updates that reject conflicting
+   concurrent writes instead of losing data.</li>
+<li><strong>True streaming I/O and predictable caching</strong> - Hash, upload, and read
+   large files in chunks without loading whole files into RAM, paired with an
+   explicit content-addressed local cache.</li>
+<li><strong>Language-neutral on-disk format</strong> - Define a clean, versioned storage
+   layout (<code>format_version: 1</code>) so other tools or a future Rust core can read
+   and write the same repositories without changing a byte on disk.</li>
+<li><strong>Clean extension boundaries</strong> - Keep the core API small and stable so
+   future layers (CLI, notebook display, artifact helpers, or a web UI) sit
+   strictly outside the core as optional packages or extras.</li>
+</ol>
+<h2 id="non-goals">Non-Goals</h2>
+<ul>
+<li><strong>Branching and merging</strong>: History remains strictly linear per dataset.</li>
+<li><strong>Central metadata server</strong>: Kirin runs directly against local filesystems
+  and object stores with no database or daemon required.</li>
+<li><strong>Row-level or table-engine versioning</strong>: Kirin versions opaque files, not
+  SQL tables or Parquet row deltas (unlike Iceberg or Delta Lake).</li>
+<li><strong>Web UI, CLI, and notebook widgets (in core)</strong>: Excluded from the core
+  library. Any future UI, CLI, or widget package will consume the public
+  library API as an optional layer.</li>
+<li><strong>Automatic ML/plot serialization and stack inspection</strong>: No magic detection
+  of scikit-learn models, matplotlib/plotly figures, notebook source files, or
+  caller variable names inside <code>Dataset.commit()</code>.</li>
+<li><strong>Legacy repository compatibility</strong>: Clean-slate rewrite starting from a
+  fresh Python <code>pixi</code> project, with no migration shims for earlier prototypes.</li>
+</ul>
+<h2 id="target-users">Target Users</h2>
+<ul>
+<li><strong>Data scientists and ML practitioners</strong>: Version training inputs, trained
+  artifacts, and outputs from Python scripts and interactive notebooks
+  (Jupyter, Marimo) without managing filenames like <code>data_v3_final.parquet</code>.</li>
+<li><strong>Pipeline and ML engineers</strong>: Read pinned dataset snapshots reproducibly in
+  automated jobs and publish new immutable versions safely to shared cloud
+  buckets.</li>
+<li><strong>Tool and library builders</strong>: Embed Kirin as a lightweight dependency inside
+  CLIs, experiment trackers, or UIs without inheriting a web server or cloud
+  SDK tree.</li>
+</ul>
+<h2 id="architecture-overview">Architecture Overview</h2>
+<p>Kirin is organized into four strict layers. Dependencies point strictly
+downward. Optional layers (CLI, widgets, artifact helpers, web UI) live outside
+the core and depend only on the public Python API.</p>
+<pre><code class="language-text">┌───────────────────────────────────────────────────────────────────┐
+│  Future Optional Layers (out of scope for core)                   │
+│  CLI  |  Notebook Display  |  Artifact Helpers  |  Web UI         │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │ uses public API only
+┌───────────────────────────────▼───────────────────────────────────┐
+│  1. Public Python API (`kirin`)                                   │
+│     Catalog  -&gt;  Dataset  -&gt;  Commit (immutable)  -&gt;  File        │
+│     Wraps engine CommitManifest/FileEntry/CommitDiff models       │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+┌───────────────────────────────▼───────────────────────────────────┐
+│  2. Core Engine (pure Python)                                     │
+│  ┌──────────────┐  ┌────────────────────┐  ┌───────────────────┐  │
+│  │  BlobStore   │  │  CommitEngine &amp;    │  │    LocalCache     │  │
+│  │  - chunked   │  │  GarbageCollector  │  │  - immutable blob │  │
+│  │    SHA-256   │  │  - 3-step commit   │  │    &amp; commit cache │  │
+│  │  - dedup     │  │  - CAS head swap   │  │  - explicit local │  │
+│  │              │  │  - history / GC    │  │    materialization│  │
+│  └──────┬───────┘  └─────────┬──────────┘  └─────────┬─────────┘  │
+└─────────┼────────────────────┼───────────────────────┼────────────┘
+          │                    │                       │
+┌─────────▼────────────────────▼───────────────────────▼────────────┐
+│  3. StorageBackend Protocol                                       │
+│     root_uri / head / exists / get_bytes / get_stream /           │
+│     open_reader / put_if_absent / put_if_match / delete /         │
+│     delete_many / list_prefix / list_with_delimiter               │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+┌───────────────────────────────▼───────────────────────────────────┐
+│  4. Default Implementation: ObstoreBackend (`obstore`)            │
+│     Rust `object_store` -&gt; Local FS, S3/R2/MinIO, GCS, Azure, Mem │
+│     + Optional Auth &amp; Proxy (`kirin.auth`): credential providers, │
+│       cloud SDK bridges (`kirin[aws|gcp|azure]`),                 │
+│       HttpProxyBackend (HTTPS StorageBackend for locked networks) │
+└───────────────────────────────────────────────────────────────────┘
+</code></pre>
+<h3 id="on-disk-storage-layout-format-v1">On-Disk Storage Layout (Format v1)</h3>
+<p>All datasets inside a catalog share one content-addressed blob pool and keep
+commit metadata under their own namespace:</p>
+<pre><code class="language-text">&lt;root&gt;/
+├── blobs/
+│   └── &lt;sha256[:2]&gt;/
+│       └── &lt;sha256[2:]&gt;             # Immutable raw bytes (no filename)
+├── datasets/
+│   └── &lt;dataset_name&gt;/
+│       ├── head.json                # Bounded (&lt;=64 KiB) CAS metadata record
+│       └── commits/
+│           └── &lt;commit_hash&gt;.json   # Immutable full snapshot manifest
+├── .kirin-locks/                    # Local filesystem only (never synced)
+└── .kirin-probe/                    # Ephemeral probes (never listed/synced)
+</code></pre>
+<p><code>head.json</code> stores the latest commit hash (<code>head</code>), dataset <code>description</code>,
+an advisory <code>commit_count</code>, and <code>updated_at</code>; both commits and description-only
+updates modify it through compare-and-swap.</p>
+<p>Every commit (unless short-circuited by <code>skip_if_no_changes=True</code> after CAS
+revalidation) enforces any caller-provided <code>expected_parent</code> precondition and
+executes in three crash-safe steps:</p>
+<ol>
+<li><strong>Upload missing blobs with integrity verification</strong>: Stream each new file
+   in chunks to compute its SHA-256 digest (Pass 1), then stream to
+   <code>blobs/&lt;h[:2]&gt;/&lt;h[2:]&gt;</code> with create-only semantics (Pass 2) while re-hashing
+   the stream and aborting with <code>IntegrityError</code> if the source mutates mid-read
+   (already-present blobs are skipped).</li>
+<li><strong>Write immutable commit manifest</strong>: Compute <code>commit_hash</code> as SHA-256 over
+   the RFC 8785 (JCS) canonical UTF-8 JSON encoding of the commit payload
+   (including <code>dataset_name</code>, excluding <code>hash</code>), and write
+   <code>datasets/&lt;name&gt;/commits/&lt;commit_hash&gt;.json</code> once with create-only
+   semantics.</li>
+<li><strong>Swap <code>head.json</code> atomically</strong>: Update <code>datasets/&lt;name&gt;/head.json</code> using
+   compare-and-swap (<code>If-Match</code> on the prior version when <code>head.json</code> already
+   exists, or <code>If-None-Match</code> when <code>head.json</code> does not yet exist).
+   <code>StorageBackend</code> raises <code>PreconditionFailedError</code> (or
+   <code>ObjectAlreadyExistsError</code>) on conflict, which <code>CommitEngine</code> translates
+   into <code>ConcurrentCommitError</code>.</li>
+</ol>
+<p>All commit reads verify strict RFC 8259 JSON, <code>format_version == 1</code>,
+<code>dataset_name</code>, and the recomputed <code>commit_hash</code>. Full blob reads and local
+cache fills verify SHA-256 and byte length before exposing or caching bytes.</p>
+<h2 id="key-design-decisions">Key Design Decisions</h2>
+<h3 id="decision-1-pure-python-core-obstore-storage-backend">Decision 1: Pure Python Core + <code>obstore</code> Storage Backend</h3>
+<p><strong>Choice</strong>: Write Kirin's engine and API in pure Python, and use <code>obstore</code>
+(Python bindings to Apache Arrow's Rust <code>object_store</code> crate) as the default
+implementation of an internal <code>StorageBackend</code> protocol.</p>
+<p><strong>Rationale</strong>: Kirin is I/O-bound, not CPU-bound. Python's standard
+<code>hashlib.file_digest</code> already hashes files in C at multi-GB/s, and commit
+manifests are small JSON documents. Delegating storage I/O to <code>obstore</code> gives
+native S3, GCS, Azure, S3-compatible, local, and in-memory backends in one
+dependency with streaming transfers, reliable cross-cloud conditional puts, no
+Python SSL-certificate hacks, and no notebook async event-loop conflicts —
+while keeping Kirin itself pure Python with fast iteration and simple releases.</p>
+<p><strong>Alternatives considered</strong>:</p>
+<ul>
+<li><strong>Full Rust core + PyO3/maturin bindings</strong>: Gains a standalone non-Python CLI
+  binary, but adds a Rust toolchain requirement, cross-platform binary wheel
+  CI, and FFI friction while the design is still taking shape. Because the
+  on-disk format is language-neutral, a Rust core remains a drop-in option
+  later.</li>
+<li><strong>Pure Python + <code>fsspec</code></strong>: Broadest exotic-backend coverage, but drags in
+  <code>s3fs</code>/<code>gcsfs</code>/<code>boto3</code>, async notebook issues, and inconsistent conditional
+  write APIs across providers. An optional <code>fsspec</code> adapter can be added later
+  behind <code>StorageBackend</code> if users demand non-standard protocols.</li>
+</ul>
+<h3 id="decision-2-hash-only-blobs-immutable-commits-cas-headjson">Decision 2: Hash-Only Blobs + Immutable Commits + CAS <code>head.json</code></h3>
+<p><strong>Choice</strong>: Store file bytes at <code>blobs/&lt;h[:2]&gt;/&lt;h[2:]&gt;</code> without filenames,
+store each commit as its own immutable JSON file, and track the latest commit
+in a small CAS-protected <code>head.json</code>.</p>
+<p><strong>Rationale</strong>:</p>
+<ul>
+<li>Eliminates duplicate storage when identical content appears under different
+  filenames or across datasets.</li>
+<li>Keeps commit write cost O(1) instead of rewriting full commit history on
+  every commit.</li>
+<li>Prevents silent last-writer-wins data loss on concurrent commits by enforcing
+  optimistic concurrency control on <code>head.json</code>.</li>
+<li>Makes blobs and commit files safe to cache locally forever with zero cache
+  invalidation logic.</li>
+</ul>
+<p><strong>Alternatives considered</strong>:</p>
+<ul>
+<li><strong>Single mutable <code>commits.json</code> (previous prototype)</strong>: Simple on a single
+  local machine, but race-prone and O(N) on cloud object stores.</li>
+<li><strong>Visible filenames in blob paths (<code>data/&lt;h[:2]&gt;/&lt;h[2:]&gt;/&lt;name&gt;</code>)</strong>:
+  Duplicates bytes on rename and complicates deduplication and garbage
+  collection. Logical filenames belong in commit manifests, where users can
+  also store nested relative paths (such as <code>raw/train.parquet</code>).</li>
+</ul>
+<h3 id="decision-3-support-nested-logical-relative-paths-in-manifests">Decision 3: Support Nested Logical Relative Paths in Manifests</h3>
+<p><strong>Choice</strong>: Commit manifests map NFC-normalized POSIX relative paths (for
+example, <code>raw/train.parquet</code>, <code>eval/metrics.json</code>) to blob metadata, rejecting
+absolute paths, <code>..</code> traversal, control/bidi characters, Windows-unsafe
+characters or device names, prefix collisions (<code>a</code> vs <code>a/b</code>), and case-folded
+collisions across a commit. Dataset names are lowercase ASCII only.</p>
+<p><strong>Rationale</strong>: The previous prototype stripped directory paths to basenames,
+which caused collisions whenever two files shared a basename (for example,
+<code>train/data.csv</code> and <code>test/data.csv</code>). Enforcing cross-platform safe paths and
+case-folded NFC uniqueness guarantees commits materialize identically without
+silent overwrites on Linux, macOS (case-insensitive APFS), and Windows (NTFS).</p>
+<p><strong>Alternatives considered</strong>:</p>
+<ul>
+<li><strong>Flat filenames only (previous prototype)</strong>: Forces users to rename files
+  to avoid collisions and breaks natural directory layouts.</li>
+<li><strong>Unrestricted POSIX names</strong>: Allows <code>Data.csv</code> and <code>data.csv</code> or <code>CON</code> to
+  silently corrupt or fail when checked out on macOS or Windows.</li>
+</ul>
+<h3 id="decision-4-streaming-io-and-verified-content-addressed-local-cache">Decision 4: Streaming I/O and Verified Content-Addressed Local Cache</h3>
+<p><strong>Choice</strong>: Hash and transfer files in chunks across the entire stack. Expose
+verified streaming reads (<code>get_stream()</code> / <code>download_to()</code>), byte/text helpers,
+and a predictable local-materialization view backed by an optional verified
+content-addressed local disk cache (instead of re-downloading into fresh
+temporary directories on every run; short-lived staging views use instant
+copy-on-write reflinks or copies from the warm cache so user edits never
+corrupt cached files). Every cache write streams to a temporary file, verifies
+SHA-256 and byte length, and atomically renames into place; cache hits verify
+SHA-256 by default (with an explicit opt-in size-only mode for trusted local
+workstations). Direct remote range reads (<code>open_reader()</code>) are explicitly
+documented as unverified unless served from the verified local cache.</p>
+<p>Security requirements for the local cache (detailed in the Local Cache LLD):</p>
+<ul>
+<li>Per-user default cache directory with <code>0700</code> directory mode and <code>0600</code> file
+  mode on POSIX to prevent cross-user leakage on shared machines.</li>
+<li>Per-catalog cache namespacing by default (keyed by sanitized <code>root_uri</code>, with
+  opt-in shared blob namespace for single-user workstations; separate OS users
+  or <code>cache_dir</code> paths for cross-credential isolation).</li>
+<li>Symlink-safe containment checks during local materialization so target
+  directories cannot be escaped via pre-existing symlinks.</li>
+</ul>
+<p><strong>Rationale</strong>: Large datasets and model weights should never require loading an
+entire file into RAM, and unverified caching would allow a single corrupted or
+tampered read to poison the cache permanently. A verified content-addressed
+local cache makes repeated checkouts and notebook reruns near-instant while
+avoiding the broken <code>dict</code> behavior of the previous <code>LazyLocalFiles</code> wrapper
+(whose <code>.items()</code> omitted files not yet downloaded).</p>
+<p><strong>Alternatives considered</strong>:</p>
+<ul>
+<li><strong>Fresh temporary directory per <code>local_files()</code> call (previous prototype)</strong>:
+  Re-downloads identical blobs on every run and creates fragile cleanup paths.</li>
+<li><strong>Eagerly download all files on checkout</strong>: Prohibitive when a commit holds
+  gigabytes of files and the caller needs only one.</li>
+</ul>
+<h3 id="decision-5-library-first-core-with-strict-dependency-boundaries">Decision 5: Library-First Core with Strict Dependency Boundaries</h3>
+<p><strong>Choice</strong>: Rebuild from a clean Python <code>pixi</code> project and keep the core
+<code>kirin</code> package strictly focused on storage, versioning, caching, and querying.
+Limit core runtime dependencies to <code>obstore</code>, <code>loguru</code>, and the Python standard
+library. Exclude the web UI, CLI, notebook widgets, and automatic ML/plot
+serialization from the core package.</p>
+<p><strong>Rationale</strong>: Core users can install Kirin quickly with minimal dependencies,
+readable structured logs (<code>loguru</code>), and predictable behavior (explicit file
+paths or byte streams in, no call-stack frame inspection). Any future CLI,
+notebook widget, artifact helper, or web UI will live in separate optional
+packages or extras that build strictly on top of the public Python API.</p>
+<p><strong>Alternatives considered</strong>:</p>
+<ul>
+<li><strong>Monolithic package with all extras built into <code>Dataset</code> (previous
+  prototype)</strong>: Produces god classes, heavy installs, and brittle cross-cutting
+  coupling.</li>
+</ul>
+<h3 id="decision-6-catalog-scoped-garbage-collection-with-maintenance-quiescence">Decision 6: Catalog-Scoped Garbage Collection with Maintenance Quiescence</h3>
+<p><strong>Choice</strong>: Expose orphan cleanup (<code>gc()</code>) only at the <code>Catalog</code> level (never
+on a single <code>Dataset</code>), defaulting to <code>dry_run=True</code>. <code>gc()</code> requires catalog
+write quiescence (no concurrent commits during the sweep), lists <code>blobs/</code>
+before scanning <code>datasets/</code>, preserves blobs referenced by any reachable commit
+or any commit manifest whose backend <code>ObjectInfo.last_modified</code> is within the
+grace window, and evaluates the grace window strictly against backend
+<code>ObjectInfo.last_modified</code> timestamps (never against committer wall-clock
+fields like <code>commit.timestamp</code> or <code>head.updated_at</code>).</p>
+<p><strong>Rationale</strong>: Because <code>blobs/</code> is shared across every dataset in a catalog,
+dataset-scoped cleanup in the previous prototype could delete blobs still
+referenced by sibling datasets. Furthermore, a <code>last_modified</code> grace period
+alone is <strong>not</strong> safe alongside concurrent writers when deduplication skips
+re-uploading an existing old blob: a concurrent commit could reference an old
+unreferenced blob just before GC deletes it. Requiring quiescence (plus
+<code>blobs/</code>-first listing and a backend-derived grace window as defense in depth)
+eliminates this data-loss race cleanly in v1.</p>
+<p><strong>Alternatives considered</strong>:</p>
+<ul>
+<li><strong>Grace period alone with concurrent writers</strong>: Vulnerable to the
+  deduplication-vs-GC race where an old unreferenced blob is reused by a
+  concurrent commit without updating its <code>last_modified</code> timestamp.</li>
+<li><strong>Per-dataset blob storage</strong>: Eliminates cross-dataset deduplication.</li>
+<li><strong>Reference counting</strong>: Fragile on object stores without multi-object
+  transactions.</li>
+</ul>
+<h3 id="decision-7-explicit-cloud-configuration-pluggable-auth-proxy-injection">Decision 7: Explicit Cloud Configuration, Pluggable Auth &amp; Proxy Injection</h3>
+<p><strong>Choice</strong>: Accept a storage URI (<code>local path</code>, <code>file://</code>, <code>memory://</code>,
+<code>s3://</code> / <code>s3a://</code>, <code>gs://</code>, <code>az://</code> / <code>azure://</code> / <code>abfs://</code> / <code>abfss://</code>)
+plus an optional <code>storage_options</code> dictionary, OR an already-built
+<code>StorageBackend</code> / <code>obstore</code> store instance. Rely on standard provider
+credential chains by default rather than duplicating provider-specific kwargs
+across every class. Support CLI-free and locked-down enterprise setups through
+an auth-agnostic <code>kirin.auth</code> layer (pure-stdlib HTTP credential vending,
+external credential command helpers, S3-compatible presets, optional
+<code>kirin[aws|gcp|azure]</code> SDK providers, and an HTTPS <code>HttpProxyBackend</code>
+implementing <code>StorageBackend</code>) without adding any required core dependencies.
+Catalog URIs and <code>storage_options</code> are treated as privileged configuration
+(never accepted raw from untrusted end users); <code>root_uri</code> and error output
+scrub embedded credentials and query tokens, and <code>http://</code>/<code>https://</code> remain
+excluded from default URI string routing.</p>
+<p><strong>Rationale</strong>: Removes provider-specific parameter sprawl (<code>aws_profile</code>,
+<code>gcs_token</code>, <code>gcs_project</code>, <code>azure_account_key</code>, etc.) from <code>Catalog</code> and
+<code>Dataset</code> constructors, prevents SSRF/MITM exposure from untrusted HTTP URLs,
+and prevents accidental credential leaks in logs and exceptions.</p>
+<p><strong>Alternatives considered</strong>:</p>
+<ul>
+<li><strong>Provider-specific auth kwargs on <code>Catalog</code> and <code>Dataset</code> (previous
+  prototype)</strong>: Couples core domain classes to every cloud provider's auth
+  surface and requires code changes whenever providers add new auth modes.</li>
+<li><strong>Default <code>http://</code>/<code>https://</code> URI routing</strong>: Exposes future services built
+  on Kirin to SSRF and cleartext transport; callers who need read-only HTTP can
+  inject <code>obstore.store.HTTPStore</code> explicitly.</li>
+</ul>
+<h2 id="risks-and-mitigations">Risks and Mitigations</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cold-cache <code>history(limit=N)</code> requires walking <code>parent_hash</code> links across N small commit GETs on cloud storage, or could loop on corrupted cycles.</td>
+<td>Cache verified immutable commit files locally on first fetch; keep commit manifests bounded in size; enforce <code>visited</code>-set cycle detection on every history walk.</td>
+</tr>
+<tr>
+<td>Some S3-compatible object stores silently ignore <code>If-Match</code>/<code>If-None-Match</code>, and <code>LocalStore</code> lacks native <code>PutMode::Update</code>.</td>
+<td>Encapsulate CAS inside <code>StorageBackend</code> (using per-repo <code>.kirin-locks/</code> + content digest verification on <code>LocalStore</code>), fail loudly when CAS is unsupported, and ship a public <code>verify_cas_support()</code> diagnostic helper for testing S3-compatible servers.</td>
+</tr>
+<tr>
+<td>Orphaned blobs or unreferenced commit files accumulate after crashes or failed CAS retries, while concurrent GC can race with deduplication.</td>
+<td>Provide catalog-scoped <code>gc(older_than=..., dry_run=True)</code> requiring write quiescence, scanning <code>blobs/</code> before <code>datasets/</code>, and evaluating the grace window with a backend-derived timestamp.</td>
+</tr>
+<tr>
+<td>Corrupted or tampered blobs/manifests on storage could silently poison reads or local caches.</td>
+<td>Mandate RFC 8785 canonical commit-hash verification on commit reads, SHA-256 + length verification on full blob reads and cache fills, and Pass-2 re-hashing with atomic abort on blob uploads.</td>
+</tr>
+<tr>
+<td>Users relying on non-<code>obstore</code> <code>fsspec</code> backends (e.g., SFTP) lose out-of-the-box support.</td>
+<td>Keep <code>StorageBackend</code> small and documented so an optional <code>fsspec</code> adapter can be added without modifying the core engine.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="related-designs">Related Designs</h2>
+<ul>
+<li><a href="../designs/storage-backend/LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../designs/commit-engine/LLD/">Commit Engine &amp; Concurrency LLD</a></li>
+<li><a href="../designs/local-cache/LLD/">Local Cache &amp; File Materialization LLD</a></li>
+<li><a href="../designs/python-api/LLD/">Python Library API LLD</a></li>
+<li><a href="../designs/auth/LLD/">Authentication &amp; Remote Proxy LLD</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": [], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

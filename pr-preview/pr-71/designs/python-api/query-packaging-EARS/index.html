@@ -1,0 +1,659 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Query & Packaging - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#query-packaging-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Query &amp; Packaging - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#query-helpers-kirinquery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Query Helpers (kirin.query)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exports-dependencies-secret-hygiene" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exports, Dependencies &amp; Secret Hygiene
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="query-packaging-ears">Query &amp; Packaging - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="query-helpers-kirinquery">Query Helpers (<code>kirin.query</code>)</h2>
+<ul>
+<li>[x] <strong>API-QRY-001</strong>: If a <code>key_path</code> passed to <code>get_metadata_value</code> or any
+  <code>metadata_*</code> predicate is not a <code>str</code>, then the system shall raise
+  <code>TypeError</code>.</li>
+<li>[x] <strong>API-QRY-002</strong>: If a <code>key_path</code> passed to <code>get_metadata_value</code> or any
+  <code>metadata_*</code> predicate is empty or contains empty dot-separated segments
+  (<code>""</code>, <code>"a..b"</code>, <code>".a"</code>, <code>"a."</code>), then the system shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>API-QRY-003</strong>: When <code>get_metadata_value(metadata, key_path,
+  default=None)</code> traverses dot-separated segments across <code>Mapping</code> levels, the
+  system shall return <code>default</code> whenever any segment is absent or any
+  intermediate value is not a <code>Mapping</code>.</li>
+<li>[x] <strong>API-QRY-004</strong>: When <code>metadata_exists(key_path)</code> evaluates a metadata
+  mapping, the system shall return <code>True</code> if the final key is present even when
+  its value is <code>None</code> (JSON <code>null</code>), and return <code>False</code> if any segment is
+  missing or an intermediate value is not a <code>Mapping</code>.</li>
+<li>[x] <strong>API-QRY-005</strong>: When <code>metadata_equals(key_path, expected)</code> is
+  constructed, the system shall eagerly pre-split <code>key_path</code> and precompute
+  <code>dumps_jcs(expected)</code>, raising <code>ValueError</code> immediately on non-JSON values,
+  <code>NaN</code>/<code>Infinity</code>, or out-of-range integers.</li>
+<li>[x] <strong>API-QRY-006</strong>: When a <code>metadata_equals</code> predicate evaluates a metadata
+  mapping, the system shall compare <code>dumps_jcs(actual)</code> against the precomputed
+  <code>expected</code> bytes so <code>1</code> never matches <code>True</code> and <code>0</code> never matches <code>False</code>,
+  returning <code>False</code> if the key is missing.</li>
+<li>[x] <strong>API-QRY-007</strong>: When <code>metadata_in(key_path, allowed)</code> is constructed,
+  the system shall reject bare <code>str</code> or <code>bytes</code> for <code>allowed</code> with <code>TypeError</code>
+  and eagerly materialize <code>frozenset(dumps_jcs(v) for v in allowed)</code>, raising
+  <code>ValueError</code> immediately on invalid JSON values and remaining unaffected by
+  one-shot iterators.</li>
+<li>[x] <strong>API-QRY-008</strong>: When a <code>metadata_in</code> predicate evaluates a metadata
+  mapping, the system shall test <code>dumps_jcs(actual)</code> membership in the
+  precomputed <code>frozenset</code> and return <code>False</code> if the key is missing.</li>
+<li>[x] <strong>API-QRY-009</strong>: If <code>metadata_gt</code>, <code>metadata_gte</code>, <code>metadata_lt</code>, or
+  <code>metadata_lte</code> is constructed with a <code>bool</code> or non-finite (<code>NaN</code>/<code>Infinity</code>)
+  <code>threshold</code>, then the system shall raise <code>ValueError</code>.</li>
+<li>[x] <strong>API-QRY-010</strong>: When a <code>metadata_gt</code>, <code>metadata_gte</code>, <code>metadata_lt</code>, or
+  <code>metadata_lte</code> predicate evaluates a metadata mapping, the system shall match
+  only values satisfying <code>type(val) in (int, float)</code> and <code>math.isfinite(val)</code>,
+  returning <code>False</code> for <code>bool</code>, missing keys, or non-numeric values.</li>
+<li>[x] <strong>API-QRY-011</strong>: If <code>find_commits(commits, tags=None,
+  metadata_filter=None, limit=None)</code> receives invalid <code>limit</code> (not <code>None</code> and
+  not <code>type(limit) is int and limit &gt;= 0</code>), then the system shall raise
+  <code>ValueError</code>.</li>
+<li>[x] <strong>API-QRY-030</strong>: If <code>find_commits</code> receives a bare <code>str</code> or <code>bytes</code> for
+  <code>tags</code>, then the system shall raise <code>TypeError</code>.</li>
+<li>[x] <strong>API-QRY-012</strong>: When <code>find_commits</code> runs with valid inputs, the system
+  shall return <code>[]</code> immediately when <code>limit == 0</code>, require matching commits to
+  contain all specified tags, stop consuming <code>commits</code> as soon as <code>limit</code>
+  matches are collected, and propagate exceptions raised by <code>metadata_filter</code>
+  or <code>commits</code> unchanged.</li>
+</ul>
+<h2 id="exports-dependencies-secret-hygiene">Exports, Dependencies &amp; Secret Hygiene</h2>
+<ul>
+<li>[x] <strong>API-QRY-020</strong>: The system shall declare <code>requires-python = "&gt;=3.13"</code>
+  and restrict core <code>[project.dependencies]</code> in <code>pyproject.toml</code> strictly to
+  <code>obstore</code> and <code>loguru</code>, excluding web UI, CLI, widget, notebook, and cloud
+  SDK packages (<code>fastapi</code>, <code>uvicorn</code>, <code>jinja2</code>, <code>boto3</code>, <code>s3fs</code>, <code>gcsfs</code>,
+  <code>pillow</code>, <code>keyring</code>, <code>anywidget</code>, <code>typer</code>, <code>ipynbname</code>, <code>json5</code>,
+  <code>pyprojroot</code>).</li>
+<li>[x] <strong>API-QRY-021</strong>: The system shall never import <code>obstore</code> inside
+  <code>kirin.storage.backend</code>, <code>kirin.engine</code>, <code>kirin.cache</code>, <code>kirin.api</code>, or
+  <code>kirin.query</code>, isolating all <code>obstore</code> imports strictly inside
+  <code>kirin.storage.obstore_backend</code>.</li>
+<li>[x] <strong>API-QRY-022</strong>: The system shall export <code>Catalog</code>, <code>Dataset</code>, <code>Commit</code>,
+  <code>File</code>, <code>FileAddition</code>, <code>CommitResult</code>, <code>CommitDiff</code>, <code>GCReport</code>,
+  <code>UnsetType</code>, <code>UNSET</code>, <code>StorageBackend</code>, <code>ObjectInfo</code>, <code>ObjectVersion</code>,
+  <code>GetResponse</code>, <code>ListDelimiterResult</code>, <code>HeadManifest</code>, <code>CommitManifest</code>,
+  <code>FileEntry</code>, <code>verify_cas_support</code>, <code>CacheConfig</code>, <code>CacheStats</code>,
+  <code>EvictionReport</code>, <code>LocalCache</code>, <code>LocalFileView</code>, <code>MaterializeReport</code>,
+  <code>LinkMode</code>, <code>ViewLinkMode</code>, <code>MetadataPredicate</code>, <code>query</code>, and all
+  <code>kirin.exceptions</code> classes in <code>kirin.__all__</code>, and shall export all 10 query
+  symbols in <code>kirin.query.__all__</code>.</li>
+<li>[x] <strong>API-QRY-023</strong>: When <code>kirin</code> is imported, the system shall not add,
+  remove, or mutate any global <code>loguru</code> sink.</li>
+<li>[x] <strong>API-QRY-024</strong>: When <code>repr()</code> is called on <code>Catalog</code>, <code>Dataset</code>,
+  <code>Commit</code>, or <code>File</code>, the system shall omit <code>storage_options</code> and any canary
+  userinfo or query token (such as <code>access_key</code>, <code>secret_key</code>, or <code>sig=</code>) from
+  the returned string.</li>
+<li>[x] <strong>API-QRY-025</strong>: The system shall scrub embedded <code>userinfo</code>, query
+  tokens, and credential parameters from every <code>KirinError</code> exception message
+  surfaced through <code>Catalog</code>, <code>Dataset</code>, <code>Commit</code>, or <code>File</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Python Library API LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

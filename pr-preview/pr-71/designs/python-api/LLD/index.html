@@ -1,0 +1,2151 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+        <link rel="prev" href="../../local-cache/LLD/">
+      
+      
+        <link rel="next" href="../../auth/LLD/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Python API - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#python-library-api-low-level-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Python API
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../storage-backend/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-exports-packaging-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Exports &amp; Packaging Boundary
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Exports &amp; Packaging Boundary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-dependencies-pyprojecttoml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Package Dependencies (pyproject.toml)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#top-level-exports-kirin__all__-kirinquery__all__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top-Level Exports (kirin.__all__ &amp; kirin.query.__all__)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#internal-configuration-helpers-kirinapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal Configuration Helpers (kirin.api)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Internal Configuration Helpers (kirin.api)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cache-option-resolution-resolve_cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache Option Resolution (resolve_cache)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add_files-normalization-normalize_add_files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_files Normalization (normalize_add_files)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#catalog-api-kirinapicatalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Catalog API (kirin.api.catalog)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dataset-api-kirinapidataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dataset API (kirin.api.dataset)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dataset API (kirin.api.dataset)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#attached-vs-detached-state-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attached vs. Detached State Machine
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commit-file-apis-kirinapicommit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit &amp; File APIs (kirin.api.commit)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Commit &amp; File APIs (kirin.api.commit)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#query-helpers-kirinquery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Query Helpers (kirin.query)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Component Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#public-exports-packaging-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Public Exports &amp; Packaging Boundary
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Public Exports &amp; Packaging Boundary">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#package-dependencies-pyprojecttoml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Package Dependencies (pyproject.toml)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#top-level-exports-kirin__all__-kirinquery__all__" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top-Level Exports (kirin.__all__ &amp; kirin.query.__all__)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#internal-configuration-helpers-kirinapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal Configuration Helpers (kirin.api)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Internal Configuration Helpers (kirin.api)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cache-option-resolution-resolve_cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cache Option Resolution (resolve_cache)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#add_files-normalization-normalize_add_files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        add_files Normalization (normalize_add_files)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#catalog-api-kirinapicatalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Catalog API (kirin.api.catalog)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dataset-api-kirinapidataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dataset API (kirin.api.dataset)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Dataset API (kirin.api.dataset)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#attached-vs-detached-state-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Attached vs. Detached State Machine
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commit-file-apis-kirinapicommit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit &amp; File APIs (kirin.api.commit)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Commit &amp; File APIs (kirin.api.commit)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        File
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commit
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#query-helpers-kirinquery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Query Helpers (kirin.query)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-handling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error Handling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#edge-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edge Cases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="python-library-api-low-level-design">Python Library API - Low-Level Design</h1>
+<p><strong>Created</strong>: 2026-12-11
+<strong>HLD Link</strong>: ../../high-level-design.md</p>
+<h2 id="overview">Overview</h2>
+<p>This document specifies Kirin's public Python facade (<code>kirin</code>, <code>kirin.api</code>,
+and <code>kirin.query</code>):</p>
+<ul>
+<li><strong><code>Catalog</code></strong>: entry point for managing datasets, catalog-wide garbage
+  collection (<code>gc()</code>), and backend CAS verification (<code>verify_cas()</code>).</li>
+<li><strong><code>Dataset</code></strong>: linear-history handle with explicit attached vs. detached
+  checkout state, ergonomic <code>add_files</code> normalization (zero magic serialization
+  or call-stack inspection), optimistic concurrency tracking, history/diffing,
+  and file-access delegation.</li>
+<li><strong><code>Commit</code></strong> and <strong><code>File</code></strong>: immutable snapshot and file-handle wrappers
+  exposing verified reads, seekable handles, atomic downloads, directory
+  materialization, and predictable lazy <code>LocalFileView</code> access.</li>
+<li><strong><code>kirin.query</code></strong>: pure, type-strict metadata and tag query helpers for
+  filtering commits.</li>
+<li><strong>Packaging &amp; dependency boundary</strong>: clean-slate Python <code>pixi</code> package
+  depending strictly on <code>obstore</code>, <code>loguru</code>, and the Python standard library.</li>
+</ul>
+<p>No module in <code>kirin.api</code> or <code>kirin.query</code> imports <code>obstore</code> directly; backend
+construction flows solely through <code>kirin.storage.resolve_backend()</code>.</p>
+<h2 id="context">Context</h2>
+<p>Per the <a href="../../../high-level-design/">High-Level Design</a> and the three lower
+LLDs:</p>
+<ul>
+<li>Core <code>kirin</code> is a library-first package with minimal runtime dependencies
+  (<code>obstore</code>, <code>loguru</code>, stdlib) and excludes web UI, CLI, notebook widgets,
+  and automatic ML/plot serialization (HLD Goals 1 &amp; 5, Decision 5, Non-Goals).</li>
+<li>Repositories open from a privileged URI + optional <code>storage_options</code> or an
+  injected <code>StorageBackend</code> / <code>obstore</code> store, with strict credential scrubbing
+  and no provider-specific auth kwargs on <code>Catalog</code> or <code>Dataset</code> (HLD
+  Decision 7, <a href="../../storage-backend/LLD/">Storage Backend LLD</a>).</li>
+<li>Core versioning, CAS concurrency, and catalog GC delegate to <code>CommitEngine</code>,
+  <code>BlobStore</code>, and <code>GarbageCollector</code>
+  (<a href="../../commit-engine/LLD/">Commit Engine LLD</a>).</li>
+<li>Caching defaults via <code>default_cache_enabled(backend.root_uri)</code> (<code>False</code> for
+  <code>file://</code> and <code>memory://</code>; <code>True</code> for remote stores), verified seekable reads
+  delegate to <code>open_verified_blob()</code>, and checkouts delegate to
+  <code>materialize_commit()</code> and <code>LocalFileView</code>
+  (<a href="../../local-cache/LLD/">Local Cache LLD</a>).</li>
+</ul>
+<h2 id="component-architecture">Component Architecture</h2>
+<pre><code class="language-text">┌───────────────────────────────────────────────────────────────────┐
+│  kirin.__init__ (public re-exports — see Public Exports section)  │
+└───────────────────────────────┬───────────────────────────────────┘
+                                │
+┌───────────────────────────────▼───────────────────────────────────┐
+│  kirin.api &amp; kirin.query (pure Python — zero obstore imports)     │
+│  ┌─────────────┐ ┌──────────────┐ ┌────────────┐ ┌──────────────┐ │
+│  │ catalog.py  │ │ dataset.py   │ │ commit.py  │ │ query.py     │ │
+│  │ - Catalog   │ │ - Dataset    │ │ - Commit   │ │ - metadata_* │ │
+│  │ - resolve_  │ │ - normalize_ │ │ - File     │ │ - find_      │ │
+│  │   cache()   │ │   add_files()│ │            │ │   commits()  │ │
+│  └──────┬──────┘ └──────┬───────┘ └─────┬──────┘ └──────────────┘ │
+└─────────┼───────────────┼───────────────┼─────────────────────────┘
+          │               │               │
+┌─────────▼───────────────▼───────────────▼─────────────────────────┐
+│  kirin.cache (LocalCache, open_verified_blob, materialize_commit, │
+│               LocalFileView, default_cache_enabled)               │
+│  kirin.engine (CommitEngine, BlobStore, GarbageCollector, diff)   │
+│  kirin.storage (resolve_backend, StorageBackend, diagnostics)     │
+└───────────────────────────────────────────────────────────────────┘
+</code></pre>
+<h2 id="public-exports-packaging-boundary">Public Exports &amp; Packaging Boundary</h2>
+<h3 id="package-dependencies-pyprojecttoml">Package Dependencies (<code>pyproject.toml</code>)</h3>
+<ul>
+<li><code>requires-python = "&gt;=3.13"</code></li>
+<li>Core runtime <code>[project.dependencies]</code>:</li>
+<li><code>obstore</code></li>
+<li><code>loguru</code></li>
+<li>Optional authentication extras (<code>[project.optional-dependencies]</code>, detailed in
+  the <a href="../../auth/LLD/">Authentication &amp; Remote Proxy LLD</a>): <code>aws</code>, <code>gcp</code>,
+  <code>azure</code>, and <code>all-auth</code> (imported lazily only inside <code>kirin.auth.cloud</code>).</li>
+<li>Zero web, UI, CLI, notebook, or cloud-SDK packages (<code>fastapi</code>, <code>uvicorn</code>,
+  <code>jinja2</code>, <code>boto3</code>, <code>s3fs</code>, <code>gcsfs</code>, <code>pillow</code>, <code>keyring</code>, <code>anywidget</code>,
+  <code>typer</code>, <code>ipynbname</code>, <code>json5</code>, <code>pyprojroot</code>) in core dependencies.</li>
+<li>Logging etiquette: <code>kirin</code> imports <code>from loguru import logger</code> and never
+  adds, removes, or mutates global <code>loguru</code> sinks on import. Documentation
+  advises callers to configure sinks with <code>diagnose=False</code> in production (and
+  <code>logger.disable("kirin")</code> to silence library logs).</li>
+</ul>
+<h3 id="top-level-exports-kirin__all__-kirinquery__all__">Top-Level Exports (<code>kirin.__all__</code> &amp; <code>kirin.query.__all__</code>)</h3>
+<p><code>kirin.__all__</code>:</p>
+<ul>
+<li><strong>Core classes</strong>: <code>Catalog</code>, <code>Dataset</code>, <code>Commit</code>, <code>File</code></li>
+<li><strong>Engine types &amp; sentinels</strong>: <code>FileAddition</code>, <code>CommitResult</code>, <code>CommitDiff</code>,
+  <code>GCReport</code>, <code>UnsetType</code>, <code>UNSET</code></li>
+<li><strong>Manifest &amp; storage protocol types</strong> (enabling third-party <code>StorageBackend</code>
+  adapters and typed callers): <code>StorageBackend</code>, <code>ObjectInfo</code>,
+  <code>ObjectVersion</code>, <code>GetResponse</code>, <code>ListDelimiterResult</code>, <code>HeadManifest</code>,
+  <code>CommitManifest</code>, <code>FileEntry</code>, <code>verify_cas_support</code></li>
+<li><strong>Cache &amp; materialization types</strong>: <code>CacheConfig</code>, <code>CacheStats</code>,
+  <code>EvictionReport</code>, <code>LocalCache</code>, <code>LocalFileView</code>, <code>MaterializeReport</code>,
+  <code>LinkMode</code>, <code>ViewLinkMode</code></li>
+<li><strong>Query &amp; auth subpackages</strong>: <code>MetadataPredicate</code>, <code>query</code> (and <code>kirin.auth</code>
+  is a public subpackage with its own <code>kirin.auth.__all__</code> defined in the
+  <a href="../../auth/LLD/">Authentication &amp; Remote Proxy LLD</a>)</li>
+<li><strong>Exceptions</strong>: <code>KirinError</code> plus all storage, engine, and cache exception
+  subclasses from <code>kirin.exceptions</code></li>
+</ul>
+<p><code>kirin.query.__all__</code>:</p>
+<ul>
+<li><code>MetadataPredicate</code>, <code>get_metadata_value</code>, <code>metadata_exists</code>,
+  <code>metadata_equals</code>, <code>metadata_in</code>, <code>metadata_gt</code>, <code>metadata_gte</code>,
+  <code>metadata_lt</code>, <code>metadata_lte</code>, <code>find_commits</code></li>
+</ul>
+<h2 id="internal-configuration-helpers-kirinapi">Internal Configuration Helpers (<code>kirin.api</code>)</h2>
+<p><code>resolve_cache()</code> (in <code>kirin.api.catalog</code>) and <code>normalize_add_files()</code> (in
+<code>kirin.api.dataset</code>) are internal module helpers (not in <code>kirin.__all__</code>,
+named without leading underscores per project code-style guidelines).</p>
+<h3 id="cache-option-resolution-resolve_cache">Cache Option Resolution (<code>resolve_cache</code>)</h3>
+<pre><code class="language-python">CacheOption: TypeAlias = bool | CacheConfig | LocalCache | None
+
+def resolve_cache(
+    cache: CacheOption,
+    root_uri: str,
+) -&gt; LocalCache | None:
+    &quot;&quot;&quot;Resolve user cache argument against default_cache_enabled(root_uri).&quot;&quot;&quot;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>cache</code> Value</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>None</code></td>
+<td><code>LocalCache(CacheConfig())</code> if <code>default_cache_enabled(root_uri)</code> else <code>None</code></td>
+</tr>
+<tr>
+<td><code>False</code></td>
+<td><code>None</code> (caching explicitly disabled)</td>
+</tr>
+<tr>
+<td><code>True</code></td>
+<td><code>LocalCache(CacheConfig())</code> (caching explicitly enabled, even on <code>file://</code> or <code>memory://</code>)</td>
+</tr>
+<tr>
+<td><code>CacheConfig</code> instance</td>
+<td><code>LocalCache(cache)</code></td>
+</tr>
+<tr>
+<td><code>LocalCache</code> instance</td>
+<td>Returned directly (shared instance)</td>
+</tr>
+<tr>
+<td>Any other type</td>
+<td>Raises <code>TypeError</code></td>
+</tr>
+</tbody>
+</table>
+<p>Note: <code>bool</code> is checked with <code>type(cache) is bool</code> (rejecting non-bool ints).</p>
+<h3 id="add_files-normalization-normalize_add_files"><code>add_files</code> Normalization (<code>normalize_add_files</code>)</h3>
+<pre><code class="language-python">FileSource: TypeAlias = Path | str | bytes | BinaryIO
+AddFilesInput: TypeAlias = (
+    Mapping[str, FileSource] | Sequence[Path | str | FileAddition]
+)
+
+def normalize_add_files(
+    add_files: AddFilesInput | None,
+) -&gt; tuple[FileAddition, ...]:
+    &quot;&quot;&quot;Convert ergonomic add_files input into explicit FileAddition tuples.&quot;&quot;&quot;
+</code></pre>
+<p>Strict, zero-magic conversion rules:</p>
+<ol>
+<li><code>None</code> or empty mapping/sequence -&gt; <code>()</code>.</li>
+<li>Bare <code>str</code> or <code>bytes</code> passed directly as <code>add_files</code> (e.g.
+   <code>add_files="a.csv"</code>) -&gt; raises <code>TypeError</code> (prevents iterating characters or
+   byte integers).</li>
+<li><strong><code>Mapping[str, FileSource]</code></strong>:</li>
+<li>Each key must be a <code>str</code> (else <code>TypeError</code>; normalized by <code>CommitEngine</code>
+     via <code>normalize_logical_path()</code>).</li>
+<li>Each value:<ul>
+<li><code>str</code> -&gt; converted to <code>Path(value)</code> (ALWAYS a local filesystem path,
+   never literal text bytes).</li>
+<li><code>Path</code> or <code>bytes</code> -&gt; passed as <code>FileAddition(logical_path=key,
+   source=value)</code>.</li>
+<li>Binary stream: explicitly <strong>reject</strong> <code>isinstance(value, io.TextIOBase)</code>
+   with <code>TypeError</code> ("text-mode streams are not supported; open in binary
+   mode <code>'rb'</code> or pass <code>bytes</code>"). Accept readable binary streams
+   (<code>isinstance(value, io.IOBase)</code> with callable <code>read</code>, or duck-typed
+   readable binary streams not subclassing <code>io.TextIOBase</code>). Note: if a
+   custom non-<code>TextIOBase</code> stream yields <code>str</code> instead of <code>bytes</code> during
+   Pass 1, <code>BlobStore.put_blob()</code> raises <code>TypeError</code>.</li>
+<li>Any other value (e.g. <code>int</code>, scikit-learn model, matplotlib figure) -&gt;
+   raises <code>TypeError</code> explaining supported source types.</li>
+</ul>
+</li>
+<li><strong><code>Sequence[Path | str | FileAddition]</code></strong> (excluding <code>str</code> and <code>bytes</code>):</li>
+<li><code>FileAddition</code> -&gt; passed through unchanged (its <code>.source</code> is validated
+     with the same binary-stream / non-<code>TextIOBase</code> check above).</li>
+<li><code>Path</code> or <code>str</code> -&gt; converted to <code>p = Path(item)</code>; logical path defaults to
+     <code>p.name</code> (basename). Rejects paths with empty <code>.name</code> (e.g. <code>""</code>, <code>"/"</code>,
+     <code>"."</code>) with <code>InvalidPathError</code>. (Use the <code>Mapping</code> form or <code>FileAddition</code>
+     for nested logical paths; duplicate basenames such as
+     <code>["train/data.csv", "test/data.csv"]</code> are rejected upfront by
+     <code>CommitEngine</code> with <code>InvalidPathError</code>.)</li>
+<li>Any other item type -&gt; raises <code>TypeError</code> (explicitly rejecting automatic
+     ML/plot object serialization per HLD Non-Goals).</li>
+<li>Any other top-level type for <code>add_files</code> -&gt; raises <code>TypeError</code>.</li>
+</ol>
+<h2 id="catalog-api-kirinapicatalog"><code>Catalog</code> API (<code>kirin.api.catalog</code>)</h2>
+<pre><code class="language-python">RootInput: TypeAlias = str | Path | StorageBackend | Any  # obstore ObjectStore
+
+class Catalog:
+    &quot;&quot;&quot;Thread-safe entry point managing datasets under one catalog root.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        root: RootInput,
+        *,
+        storage_options: Mapping[str, Any] | None = None,
+        cache: CacheOption = None,
+        chunk_size: int = DEFAULT_CHUNK_SIZE,
+        max_manifest_bytes: int = COMMIT_MAX_BYTES,
+    ) -&gt; None: ...
+
+    @property
+    def root_uri(self) -&gt; str: ...
+
+    @property
+    def backend(self) -&gt; StorageBackend: ...
+
+    @property
+    def cache(self) -&gt; LocalCache | None: ...
+
+    def datasets(self) -&gt; list[str]: ...
+    def has_dataset(self, name: str) -&gt; bool: ...
+    def __len__(self) -&gt; int: ...
+    def __contains__(self, name: object) -&gt; bool: ...
+
+    def create_dataset(
+        self,
+        name: str,
+        description: str = &quot;&quot;,
+        *,
+        exist_ok: bool = False,
+    ) -&gt; Dataset: ...
+
+    def get_dataset(
+        self,
+        name: str,
+        *,
+        create_if_missing: bool = False,
+    ) -&gt; Dataset: ...
+
+    def delete_dataset(
+        self,
+        name: str,
+        *,
+        missing_ok: bool = False,
+    ) -&gt; None: ...
+
+    def gc(
+        self,
+        *,
+        older_than: timedelta = timedelta(hours=24),
+        dry_run: bool = True,
+        delete_orphan_commits: bool = True,
+    ) -&gt; GCReport: ...
+
+    def verify_cas(self) -&gt; None: ...
+
+    def __repr__(self) -&gt; str:
+        &quot;&quot;&quot;Return f'Catalog(root_uri={self.root_uri!r})' (never leaks secrets).&quot;&quot;&quot;
+</code></pre>
+<p>Behavior contracts:</p>
+<ul>
+<li><strong>Construction</strong>:</li>
+<li><code>backend = resolve_backend(root, storage_options=storage_options)</code>
+     (never retains <code>storage_options</code> on <code>Catalog</code>). Note: <code>Catalog.backend</code>
+     exposes the configured <code>StorageBackend</code> as a trusted same-principal
+     surface (for advanced diagnostics/custom tools); never serialize or expose
+     <code>backend</code> to untrusted callers.</li>
+<li><code>local_cache = resolve_cache(cache, backend.root_uri)</code>.</li>
+<li>Builds one shared <code>BlobStore(backend, chunk_size=chunk_size)</code>, one shared
+     <code>CommitEngine(backend, blob_store=blob_store, commit_cache=local_cache,
+     max_manifest_bytes=max_manifest_bytes)</code>, and one <code>GarbageCollector(backend,
+     commit_engine=engine)</code>.</li>
+<li><strong><code>datasets()</code> / <code>__len__()</code> / <code>has_dataset(name)</code> / <code>__contains__(name)</code></strong>:</li>
+<li><code>datasets()</code> delegates to <code>engine.list_datasets()</code> (sorted valid names with
+    existing <code>head.json</code>).</li>
+<li><code>len(catalog)</code> returns <code>len(catalog.datasets())</code>.</li>
+<li><code>has_dataset(name)</code> validates <code>name</code> (<code>TypeError</code>/<code>InvalidPathError</code> on
+    invalid name) and returns <code>engine.dataset_exists(name)</code>.</li>
+<li><code>name in catalog</code> returns <code>False</code> for non-<code>str</code> or invalid dataset names
+    (never raises on membership check), else <code>engine.dataset_exists(name)</code>.</li>
+<li><strong><code>create_dataset(name, description="", *, exist_ok=False)</code></strong>:</li>
+<li>Calls <code>head = engine.create_dataset(name, description=description,
+    exist_ok=exist_ok)</code> and returns a <code>Dataset</code> sharing <code>Catalog</code>'s <code>engine</code>
+    and <code>cache</code>, initialized attached to <code>head</code>.</li>
+<li><strong><code>get_dataset(name, *, create_if_missing=False)</code></strong>:</li>
+<li>When <code>create_if_missing=True</code>: calls <code>self.create_dataset(name,
+    exist_ok=True)</code>.</li>
+<li>When <code>create_if_missing=False</code> (default — zero repository writes, safe on
+    read-only buckets): calls <code>head_state = engine.read_head(name)</code>. If <code>None</code>,
+    raises <code>DatasetNotFoundError(name)</code>. Otherwise returns an attached
+    <code>Dataset</code> sharing <code>Catalog</code>'s <code>engine</code> and <code>cache</code> with observed head
+    <code>head_state[0]</code>.</li>
+<li><strong><code>delete_dataset(name, *, missing_ok=False)</code></strong>:</li>
+<li>Delegates to <code>engine.delete_dataset(name, missing_ok=missing_ok)</code>. Does
+    not delete shared blobs (reclaimed via <code>catalog.gc()</code>). Note: immutable
+    commit manifests already cached in <code>LocalCache</code> may remain on disk until
+    LRU eviction or <code>catalog.cache.clear(root_uri=catalog.root_uri)</code>
+    (harmless: <code>datasets()</code>, <code>has_dataset()</code>, and <code>get_dataset()</code> always
+    consult live <code>head.json</code>).</li>
+<li><strong><code>gc(...)</code></strong>: delegates to <code>GarbageCollector.collect(...)</code> (defaults to
+  <code>older_than=timedelta(hours=24)</code>, <code>dry_run=True</code>,
+  <code>delete_orphan_commits=True</code>). <strong>Operational precondition (HLD Decision 6)</strong>:
+  requires catalog write quiescence (no concurrent commits during the sweep);
+  GC Step 6 also revalidates every dataset head before deleting and aborts with
+  <code>ConcurrentCommitError</code> on detected mutation.</li>
+<li><strong><code>verify_cas()</code></strong>: delegates to <code>verify_cas_support(self.backend)</code>.</li>
+</ul>
+<h2 id="dataset-api-kirinapidataset"><code>Dataset</code> API (<code>kirin.api.dataset</code>)</h2>
+<pre><code class="language-python">class Dataset:
+    def __init__(
+        self,
+        root: RootInput,
+        name: str,
+        *,
+        storage_options: Mapping[str, Any] | None = None,
+        cache: CacheOption = None,
+        chunk_size: int = DEFAULT_CHUNK_SIZE,
+        max_manifest_bytes: int = COMMIT_MAX_BYTES,
+    ) -&gt; None: ...
+
+    @classmethod
+    def from_components(
+        cls,
+        name: str,
+        engine: CommitEngine,
+        *,
+        cache: LocalCache | None = None,
+        initial_head: HeadManifest | None | UnsetType = UNSET,
+    ) -&gt; Dataset:
+        &quot;&quot;&quot;Trusted in-process factory (advanced/internal; CommitEngine lives in
+        kirin.engine) sharing an existing CommitEngine and LocalCache.
+        Validates name via validate_dataset_name(); initial_head is treated as
+        an observation snapshot always revalidated via CAS on write.
+        &quot;&quot;&quot;
+        ...
+
+    # --- Identity &amp; state ---
+    @property
+    def name(self) -&gt; str: ...
+    @property
+    def root_uri(self) -&gt; str: ...
+    @property
+    def description(self) -&gt; str: ...
+    @property
+    def is_detached(self) -&gt; bool: ...
+    @property
+    def current_commit(self) -&gt; Commit | None: ...
+    @property
+    def files(self) -&gt; Mapping[str, File]: ...
+
+    # --- Lifecycle &amp; metadata ---
+    def exists(self) -&gt; bool: ...
+    def latest_commit(self) -&gt; Commit | None: ...
+    def refresh(self) -&gt; Commit | None: ...
+    def update_description(self, description: str) -&gt; None: ...
+
+    # --- Linear versioning ---
+    def commit(
+        self,
+        message: str,
+        *,
+        add_files: AddFilesInput | None = None,
+        remove_files: Sequence[str] = (),
+        metadata: Mapping[str, Any] | None = None,
+        tags: Sequence[str] = (),
+        expected_parent: str | None | UnsetType = UNSET,
+        skip_if_no_changes: bool = False,
+    ) -&gt; CommitResult: ...
+
+    def checkout(self, commit_ref: str | None = None) -&gt; Commit | None: ...
+    def get_commit(self, commit_ref: str) -&gt; Commit: ...
+    def iter_history(
+        self,
+        *,
+        start_ref: str | None = None,
+        limit: int | None = None,
+    ) -&gt; Iterator[Commit]: ...
+    def history(
+        self,
+        *,
+        start_ref: str | None = None,
+        limit: int | None = None,
+    ) -&gt; list[Commit]: ...
+    def compare_commits(
+        self, older_ref: str, newer_ref: str
+    ) -&gt; CommitDiff: ...
+    def find_commits(
+        self,
+        *,
+        tags: Sequence[str] | None = None,
+        metadata_filter: MetadataPredicate | None = None,
+        limit: int | None = None,
+    ) -&gt; list[Commit]: ...
+
+    # --- File access on current_commit ---
+    def list_files(self) -&gt; list[str]: ...
+    def has_file(self, path: str) -&gt; bool: ...
+    def get_file(self, path: str) -&gt; File | None: ...
+    def read_bytes(
+        self, path: str, *, max_bytes: int | None = None
+    ) -&gt; bytes: ...
+    def read_text(
+        self,
+        path: str,
+        encoding: str = &quot;utf-8&quot;,
+        *,
+        max_bytes: int | None = None,
+    ) -&gt; str: ...
+    def open_file(
+        self,
+        path: str,
+        mode: Literal[&quot;rb&quot;, &quot;r&quot;] = &quot;rb&quot;,
+        *,
+        encoding: str = &quot;utf-8&quot;,
+        verify: bool = True,
+        buffer_size: int = DEFAULT_BUFFER_SIZE,
+    ) -&gt; AbstractContextManager[BinaryIO | TextIO]: ...
+    def download_file(
+        self,
+        path: str,
+        dest_path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -&gt; Path: ...
+    def materialize(
+        self,
+        dest_dir: str | Path,
+        *,
+        paths: Sequence[str] | None = None,
+        link_mode: LinkMode = &quot;auto&quot;,
+        overwrite: bool = False,
+    ) -&gt; MaterializeReport: ...
+    def local_files(
+        self,
+        *,
+        link_mode: ViewLinkMode = &quot;auto&quot;,
+    ) -&gt; LocalFileView: ...
+
+    def __repr__(self) -&gt; str:
+        &quot;&quot;&quot;Side-effect-free (no I/O):
+        f'Dataset(name={self.name!r}, root_uri={self.root_uri!r},
+        detached={self.is_detached})'
+        &quot;&quot;&quot;
+</code></pre>
+<h3 id="attached-vs-detached-state-machine">Attached vs. Detached State Machine</h3>
+<pre><code class="language-text">                    checkout(commit_ref)
+  ┌───────────────────┐ ───────────────► ┌──────────────────────────┐
+  │  ATTACHED (HEAD)  │                  │  DETACHED (pinned ref)   │
+  │  is_detached=False│ ◄─────────────── │  is_detached=True        │
+  └───────────────────┘   checkout(None) └──────────────────────────┘
+    - commit() &amp; update_description()      - commit() &amp; update_description()
+      allowed                                raise DetachedHeadError
+    - tracks _observed_head                - current_commit stays pinned
+    - history()/find_commits() walk        - history()/find_commits() walk
+      from live HEAD                         from pinned commit
+    - refresh() updates head &amp; desc        - refresh() updates desc only
+</code></pre>
+<p>Exact rules:</p>
+<ol>
+<li><strong>Initialization</strong>:</li>
+<li>Direct <code>Dataset(root, name, ...)</code> validates <code>name</code> via
+     <code>validate_dataset_name()</code>, builds backend/cache/engine (never retaining
+     <code>storage_options</code>; zero repository writes on <code>__init__</code>, though a missing
+     local root directory may be created per <code>LocalStore(mkdir=True)</code>), and
+     starts in <strong>attached</strong> state with <code>_head_loaded = False</code>,
+     <code>_observed_head: HeadManifest | None = None</code>, <code>_active_commit: Commit |
+     None = None</code>.</li>
+<li><code>Catalog.create_dataset()</code> / <code>Catalog.get_dataset()</code> construct via
+     <code>Dataset.from_components(..., initial_head=head_manifest)</code> in <strong>attached</strong>
+     state with <code>_head_loaded = True</code> and <code>_observed_head = head_manifest</code>.</li>
+<li><strong>Reading state</strong>:</li>
+<li><code>exists()</code>: delegates to <code>engine.dataset_exists(self.name)</code>.</li>
+<li><code>current_commit</code>:<ul>
+<li>When detached: returns the pinned <code>Commit</code>.</li>
+<li>When attached:</li>
+<li>If <code>not _head_loaded</code>: calls <code>refresh()</code> once.</li>
+<li>If <code>_observed_head is None or _observed_head.head is None</code>: returns
+      <code>None</code>.</li>
+<li>If <code>_active_commit is None or _active_commit.hash !=
+      _observed_head.head</code>: lazily loads <code>_active_commit =
+      Commit.from_manifest(engine.get_commit(self.name,
+      _observed_head.head), engine.blob_store, cache=cache,
+      root_uri=self.root_uri)</code> (translating <code>CommitNotFoundError</code> on a live
+      <code>head.head</code> manifest to <code>CorruptManifestError</code>, matching
+      <code>CommitEngine.commit()</code> and <code>iter_history()</code>).</li>
+<li>Returns <code>_active_commit</code>.</li>
+<li>This ensures <code>Catalog.get_dataset()</code> and <code>Dataset.update_description()</code>
+   never return a stale <code>None</code> while avoiding an unnecessary commit GET
+   when callers only inspect <code>description</code> or <code>history()</code>.</li>
+</ul>
+</li>
+<li><code>latest_commit()</code>: reads fresh <code>head.json</code> from storage without mutating
+     attached/detached checkout state; returns latest <code>Commit</code> or <code>None</code> if
+     dataset absent or empty (translating a missing live <code>head.head</code> manifest
+     to <code>CorruptManifestError</code>).</li>
+<li><code>refresh()</code>:<ul>
+<li>Calls <code>head_state = engine.read_head(self.name)</code>.</li>
+<li>Sets <code>_head_loaded = True</code>.</li>
+<li>If <code>head_state is None</code> (dataset absent or deleted remotely): sets
+   <code>_observed_head = None</code>; if attached, sets <code>_active_commit = None</code> and
+   returns <code>None</code>; if detached, returns the still-pinned <code>Commit</code>.</li>
+<li>If <code>head_state is not None</code>: sets <code>_observed_head = head_state[0]</code>; if
+   attached, clears stale <code>_active_commit</code> if its hash differs from
+   <code>_observed_head.head</code>, loads <code>_active_commit</code> when
+   <code>_observed_head.head is not None</code> (translating a missing live
+   <code>head.head</code> manifest to <code>CorruptManifestError</code>, else <code>None</code>), and
+   returns it; if detached, leaves the pinned <code>Commit</code> unchanged and
+   returns it.</li>
+</ul>
+</li>
+<li><code>description</code>: triggers lazy <code>refresh()</code> if <code>not _head_loaded</code>; returns
+     <code>_observed_head.description</code> if <code>_observed_head is not None</code> else <code>""</code>.</li>
+<li><code>update_description(description)</code>: raises <code>DetachedHeadError</code> if
+     <code>self.is_detached</code>; otherwise calls <code>new_head =
+     engine.update_description(self.name, description)</code>, sets <code>_head_loaded =
+     True</code> and <code>_observed_head = new_head</code> (keeping <code>_active_commit</code> synced if
+     its hash matches <code>new_head.head</code>, else clearing <code>_active_commit = None</code>
+     for lazy load on next <code>current_commit</code> access).</li>
+<li><strong>Committing (<code>commit</code>)</strong>:</li>
+<li>If <code>self.is_detached</code>: immediately raises <code>DetachedHeadError</code> before any
+     validation or I/O.</li>
+<li>Converts <code>add_files</code> via <code>normalize_add_files(add_files)</code>.</li>
+<li>Optimistic parent selection:<ul>
+<li>If caller passed an explicit <code>expected_parent</code> (<code>is not UNSET</code>): pass it
+   verbatim to <code>engine.commit()</code>.</li>
+<li>Else if <code>_head_loaded</code> is <code>True</code> and <code>_observed_head is not None</code>: pass
+   <code>expected_parent = _observed_head.head</code> (prevents silently committing
+   over a concurrent remote commit that this handle never saw; caller
+   receives <code>ConcurrentCommitError</code> and can call <code>refresh()</code> before
+   retrying).</li>
+<li>Else (<code>_head_loaded</code> is <code>False</code> or dataset has no <code>head.json</code> yet): pass
+   <code>expected_parent = UNSET</code>. Note: calling <code>commit()</code> on a standalone
+   <code>Dataset(root, "new_ds")</code> with no existing <code>head.json</code> implicitly
+   creates <code>head.json</code> atomically via <code>put_if_absent</code> (<code>description=""</code>,
+   <code>commit_count=1</code>, raising <code>ConcurrentCommitError</code> if another writer
+   created it first).</li>
+</ul>
+</li>
+<li>On success (both new commit and <code>skipped=True</code>): sets <code>_head_loaded =
+     True</code>, <code>_observed_head = result.head</code> (<code>HeadManifest</code> returned in
+     <code>CommitResult</code>, preserving <code>description</code> and <code>commit_count</code> with zero
+     extra GETs), and <code>_active_commit = Commit.from_manifest(result.manifest,
+     engine.blob_store, cache=cache, root_uri=self.root_uri)</code>, then returns
+     <code>result</code>.</li>
+<li><strong>Checking out (<code>checkout</code>)</strong>:</li>
+<li><code>checkout(None)</code>: reads <code>head_state = engine.read_head(self.name)</code>
+     (raising <code>DatasetNotFoundError(self.name)</code> if <code>None</code>) and loads the
+     latest <code>Commit</code> (if <code>head_state[0].head is not None</code>, translating a
+     missing live <code>head.head</code> manifest to <code>CorruptManifestError</code>) <strong>before</strong>
+     mutating instance state (exception-safe: a failed <code>checkout(None)</code> leaves
+     prior checkout state intact). Only after loading succeeds does it set
+     <code>_is_detached = False</code>, <code>_head_loaded = True</code>, <code>_observed_head =
+     head_state[0]</code>, and <code>_active_commit</code>, returning <code>_active_commit</code>.</li>
+<li><code>checkout(commit_ref)</code> (when <code>commit_ref is not None</code>): resolves and loads
+     verified <code>Commit</code> via <code>self.get_commit(commit_ref)</code>, then switches to
+     <strong>detached</strong> (<code>_is_detached = True</code>) with <code>_active_commit = commit</code> (even
+     if it currently matches latest <code>HEAD</code>), and returns <code>commit</code>.</li>
+<li><strong>History &amp; query scoping (<code>iter_history</code> / <code>history</code> / <code>find_commits</code>)</strong>:</li>
+<li><code>iter_history(start_ref=None, limit=None)</code> validates <code>limit</code> and resolves
+     the starting point <strong>eagerly at call time</strong> before returning the
+     iterator (so <code>ds.history(limit=0)</code> and <code>ds.find_commits(limit=0)</code> still
+     raise <code>DatasetNotFoundError</code> on an absent dataset):<ul>
+<li>If <code>start_ref is None</code> and <code>self.is_detached</code>: anchors at
+   <code>effective_start = self.current_commit.hash</code> (matching Git's detached
+   <code>git log</code> and the pinned checkout model).</li>
+<li>Otherwise passes <code>start_ref</code> straight to <code>engine.iter_history()</code>.</li>
+</ul>
+</li>
+<li><code>history(...)</code> materializes <code>list(self.iter_history(...))</code>.</li>
+<li><code>find_commits(...)</code> streams <code>self.iter_history()</code> into
+     <code>kirin.query.find_commits(...)</code> (lazy early termination on <code>limit</code>).</li>
+<li><strong>File-access delegation</strong>:</li>
+<li>When <code>self.current_commit</code> is present: <code>files</code>, <code>list_files()</code>,
+     <code>has_file(path)</code>, <code>get_file(path)</code>, <code>read_bytes(...)</code>, <code>read_text(...)</code>,
+     <code>open_file(...)</code>, <code>download_file(...)</code>, <code>materialize(...)</code>, and
+     <code>local_files(...)</code> delegate directly to <code>self.current_commit</code>.</li>
+<li>When <code>self.current_commit is None</code>:<ul>
+<li><code>files</code> -&gt; <code>MappingProxyType({})</code></li>
+<li><code>list_files()</code> -&gt; <code>[]</code></li>
+<li><code>has_file(path)</code> -&gt; <code>False</code></li>
+<li><code>get_file(path)</code> -&gt; <code>None</code></li>
+<li><code>read_bytes(path)</code> / <code>read_text(path)</code> / <code>open_file(path)</code> /
+   <code>download_file(path, dest)</code> -&gt; validate <code>normalize_logical_path(path)</code>
+   then raise <code>CommitFileNotFoundError(self.name, norm_path)</code></li>
+<li><code>materialize(...)</code> / <code>local_files(...)</code> -&gt; raise
+   <code>CommitNotFoundError(self.name, "HEAD")</code> (an actual commit with
+   <code>files={}</code> returns an empty <code>MaterializeReport</code> / empty
+   <code>LocalFileView</code>).</li>
+</ul>
+</li>
+<li><strong>Thread-safety</strong>: <code>Dataset</code> holds mutable checkout state (<code>_is_detached</code>,
+   <code>_observed_head</code>, <code>_active_commit</code>) and is <strong>not</strong> safe for concurrent
+   mutation across threads (use immutable <code>Commit</code> instances from
+   <code>get_commit()</code> or separate <code>Dataset</code> instances per thread). <code>Catalog</code>,
+   <code>Commit</code>, <code>File</code>, <code>BlobStore</code>, <code>CommitEngine</code>, and <code>LocalCache</code> are
+   thread-safe.</li>
+</ol>
+<h2 id="commit-file-apis-kirinapicommit"><code>Commit</code> &amp; <code>File</code> APIs (<code>kirin.api.commit</code>)</h2>
+<h3 id="file"><code>File</code></h3>
+<p>Immutable facade wrapping <code>(path: str, entry: FileEntry)</code> bound to a
+<code>BlobStore</code>, optional <code>LocalCache</code>, and <code>root_uri</code>:</p>
+<pre><code class="language-python">class File:
+    @property
+    def path(self) -&gt; str: ...              # normalized POSIX logical path
+    @property
+    def name(self) -&gt; str: ...              # basename: PurePosixPath(path).name
+    @property
+    def hash(self) -&gt; str: ...              # 64-char lowercase SHA-256 hex
+    @property
+    def short_hash(self) -&gt; str: ...        # hash[:8]
+    @property
+    def size(self) -&gt; int: ...              # byte length &gt;= 0
+    @property
+    def content_type(self) -&gt; str | None: ...
+    @property
+    def metadata(self) -&gt; Mapping[str, Any]: ...  # deeply frozen
+
+    def read_bytes(self, *, max_bytes: int | None = None) -&gt; bytes: ...
+    def read_text(
+        self,
+        encoding: str = &quot;utf-8&quot;,
+        *,
+        max_bytes: int | None = None,
+    ) -&gt; str: ...
+    def iter_chunks(
+        self, *, chunk_size: int = DEFAULT_CHUNK_SIZE
+    ) -&gt; AbstractContextManager[Iterator[bytes]]: ...
+    def open(
+        self,
+        mode: Literal[&quot;rb&quot;, &quot;r&quot;] = &quot;rb&quot;,
+        *,
+        encoding: str = &quot;utf-8&quot;,
+        verify: bool = True,
+        buffer_size: int = DEFAULT_BUFFER_SIZE,
+    ) -&gt; AbstractContextManager[BinaryIO | TextIO]: ...
+    def download_to(
+        self,
+        dest_path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -&gt; Path: ...
+</code></pre>
+<p>Exact read/download behavior on <code>File</code>:</p>
+<ul>
+<li><strong><code>read_bytes(max_bytes=None)</code></strong>:</li>
+<li>Whole-file API (use <code>iter_chunks()</code> or <code>open()</code> for large files).</li>
+<li>Validates <code>max_bytes is None or (type(max_bytes) is int and max_bytes &gt;= 1)</code>
+    (<code>ValueError</code>); fails fast with <code>PayloadTooLargeError</code> if <code>max_bytes is not
+    None and self.size &gt; max_bytes</code>.</li>
+<li>When <code>cache</code> is configured and <code>(cache.config.max_bytes is None or
+    self.size &lt;= cache.config.max_bytes)</code>: reads via <code>open_verified_blob(...)</code>
+    (reuses warm verified <code>LocalCache</code>; on cache-local errors,
+    <code>open_verified_blob</code> falls back to a private verified temp file while
+    always propagating <code>IntegrityError</code>, <code>StorageError</code>, and
+    <code>CachePermissionError</code>).</li>
+<li>When <code>cache is None</code> or <code>self.size &gt; cache.config.max_bytes</code>: delegates
+    directly to <code>blob_store.read_verified_bytes(self.hash, self.size,
+    max_bytes=max_bytes)</code>.</li>
+<li><strong><code>read_text(encoding="utf-8", *, max_bytes=None)</code></strong>: calls
+  <code>self.read_bytes(max_bytes=max_bytes).decode(encoding)</code>.</li>
+<li><strong><code>iter_chunks(chunk_size=DEFAULT_CHUNK_SIZE)</code></strong>: delegates directly to
+  <code>blob_store.iter_verified_chunks(self.hash, self.size,
+  chunk_size=chunk_size)</code> (bypasses <code>LocalCache</code> intentionally for streaming
+  transfers; inherits EOF verification trust boundary).</li>
+<li><strong><code>open(mode="rb", *, encoding="utf-8", verify=True, buffer_size=DEFAULT_BUFFER_SIZE)</code></strong>:</li>
+<li>Rejects any <code>mode</code> other than <code>"rb"</code> or <code>"r"</code> with <code>ValueError</code>.</li>
+<li><code>encoding</code> applies only when <code>mode == "r"</code> (ignored when <code>mode == "rb"</code>).</li>
+<li><code>buffer_size</code> applies only when <code>verify=False</code> (ignored when
+    <code>verify=True</code>).</li>
+<li>When <code>verify=True</code> (default): opens verified seekable binary handle via
+    <code>open_verified_blob(blob_store, self.hash, self.size, cache=cache,
+    root_uri=root_uri)</code> (populates cache or private temp file on first read).</li>
+<li>When <code>verify=False</code> (explicit opt-in for unverified remote range
+    streaming): logs a <code>logger.warning("Opening {!r} with verify=False "
+    "(unverified remote range reads; bypasses LocalCache)", self.path)</code> and
+    delegates to <code>blob_store.open_unverified_reader(self.hash, self.size,
+    buffer_size=buffer_size)</code>.</li>
+<li>When <code>mode == "r"</code>: wraps the binary handle in
+    <code>io.TextIOWrapper(raw_fh, encoding=encoding)</code> inside a context manager whose
+    <code>__exit__</code> closes the <code>TextIOWrapper</code> (which flushes/closes the underlying
+    binary handle cleanly).</li>
+<li><strong><code>download_to(dest_path, *, overwrite=False)</code></strong>:</li>
+<li>Enforces <strong>identical symlink and no-clobber safety</strong> across both cached and
+    uncached branches (trust assumption: the destination parent directory must
+    not be concurrently modified by untrusted principals during download):<ol>
+<li>Reject if <code>os.path.islink(dest)</code> or (Windows) <code>os.path.isjunction(dest)</code>
+   (<code>InvalidPathError</code>).</li>
+<li>If <code>not overwrite and os.path.lexists(dest)</code>: raise <code>FileExistsError</code>.</li>
+<li>Reject <code>".."</code> path segments inside any non-existent tail of
+   <code>dest_path</code> (<code>InvalidPathError</code>), find the deepest existing ancestor of
+   <code>dest.parent</code>, resolve it once as <code>ancestor_resolved</code>, compute
+   <code>expected_canonical_dest = ancestor_resolved / remaining_rel_parts /
+   dest.name</code>, and create missing parent directories while verifying no
+   newly created parent component is a symlink/junction
+   (<code>InvalidPathError</code>).</li>
+<li>When <code>cache is not None</code>: attempt up to 2 tries on non-<code>StorageError</code>
+   <code>FileNotFoundError</code> (<code>cached_path, _ = cache.get_or_fetch_blob(...)</code>
+   then <code>copy_or_reflink(cached_path, dest, mode="auto",
+   overwrite=overwrite)</code>), with explicit clause order:</li>
+<li><code>except (IntegrityError, StorageError, CachePermissionError,
+     InvalidPathError, FileExistsError): raise</code></li>
+<li><code>except FileNotFoundError:</code> retry once, then fall back to
+     <code>blob_store.download_verified(self.hash, self.size, dest,
+     overwrite=overwrite)</code>.</li>
+<li><code>except (CacheEntryTooLargeError, OSError):</code> log <code>logger.warning</code> and
+     fall back to <code>blob_store.download_verified(...)</code>.</li>
+<li>When <code>cache is None</code>: call <code>blob_store.download_verified(self.hash,
+   self.size, dest, overwrite=overwrite)</code>.</li>
+<li>Post-publish containment anchored on <code>ancestor_resolved</code>: verify
+   <code>not os.path.islink(dest)</code> and <code>not os.path.isjunction(dest)</code> and
+   <code>dest.resolve() == expected_canonical_dest</code> (unlinking <code>dest</code> and
+   raising <code>InvalidPathError</code> on escape).</li>
+</ol>
+</li>
+<li><strong>Equality, Hashing &amp; <code>__repr__</code></strong>:</li>
+<li>Two <code>File</code> instances are equal iff <code>(self.path, self.hash, self.size,
+    self.content_type, dumps_jcs(self.metadata))</code> are equal.</li>
+<li><code>__hash__</code>: returns <code>hash((self.path, self.hash, self.size,
+    self.content_type))</code> (O(1) and consistent with <code>__eq__</code>).</li>
+<li><code>__repr__</code>: <code>f"File(path={self.path!r}, hash={self.short_hash!r},
+    size={self.size})"</code>.</li>
+</ul>
+<h3 id="commit"><code>Commit</code></h3>
+<p>Immutable facade wrapping a verified <code>CommitManifest</code>:</p>
+<pre><code class="language-python">class Commit:
+    @classmethod
+    def from_manifest(
+        cls,
+        manifest: CommitManifest,
+        blob_store: BlobStore,
+        *,
+        cache: LocalCache | None = None,
+        root_uri: str | None = None,
+    ) -&gt; Commit: ...
+
+    @property
+    def manifest(self) -&gt; CommitManifest: ...
+    @property
+    def hash(self) -&gt; str: ...
+    @property
+    def short_hash(self) -&gt; str: ...        # hash[:8] (display-only)
+    @property
+    def dataset_name(self) -&gt; str: ...
+    @property
+    def parent_hash(self) -&gt; str | None: ...
+    @property
+    def is_initial(self) -&gt; bool: ...
+    @property
+    def message(self) -&gt; str: ...
+    @property
+    def timestamp(self) -&gt; datetime: ...
+    @property
+    def tags(self) -&gt; tuple[str, ...]: ...
+    @property
+    def metadata(self) -&gt; Mapping[str, Any]: ...
+    @property
+    def files(self) -&gt; Mapping[str, File]: ...  # sorted MappingProxyType
+    @property
+    def file_count(self) -&gt; int: ...
+    @property
+    def total_size(self) -&gt; int: ...
+
+    def list_files(self) -&gt; list[str]: ...
+    def has_file(self, path: str) -&gt; bool: ...
+    def get_file(self, path: str) -&gt; File | None: ...
+    def read_bytes(
+        self, path: str, *, max_bytes: int | None = None
+    ) -&gt; bytes: ...
+    def read_text(
+        self,
+        path: str,
+        encoding: str = &quot;utf-8&quot;,
+        *,
+        max_bytes: int | None = None,
+    ) -&gt; str: ...
+    def open_file(
+        self,
+        path: str,
+        mode: Literal[&quot;rb&quot;, &quot;r&quot;] = &quot;rb&quot;,
+        *,
+        encoding: str = &quot;utf-8&quot;,
+        verify: bool = True,
+        buffer_size: int = DEFAULT_BUFFER_SIZE,
+    ) -&gt; AbstractContextManager[BinaryIO | TextIO]: ...
+    def download_file(
+        self,
+        path: str,
+        dest_path: str | Path,
+        *,
+        overwrite: bool = False,
+    ) -&gt; Path: ...
+    def materialize(
+        self,
+        dest_dir: str | Path,
+        *,
+        paths: Sequence[str] | None = None,
+        link_mode: LinkMode = &quot;auto&quot;,
+        overwrite: bool = False,
+    ) -&gt; MaterializeReport: ...
+    def local_files(
+        self,
+        *,
+        link_mode: ViewLinkMode = &quot;auto&quot;,
+    ) -&gt; LocalFileView: ...
+    def diff(self, other: Commit) -&gt; CommitDiff: ...
+</code></pre>
+<p>Exact contracts on <code>Commit</code>:</p>
+<ul>
+<li><code>short_hash</code> returns <code>self.hash[:8]</code> (display-only; prefix resolution accepts
+  unique 4–63 hex prefixes via <code>Dataset.get_commit()</code>).</li>
+<li><code>get_file(path)</code> and <code>has_file(path)</code>: normalize <code>path</code> via
+  <code>normalize_logical_path()</code>; return <code>None</code> / <code>False</code> on <code>TypeError</code>,
+  <code>InvalidPathError</code>, or missing key (safe lookup).</li>
+<li><code>read_bytes</code> / <code>read_text</code> / <code>open_file</code> / <code>download_file</code>: normalize <code>path</code>
+  (<code>TypeError</code>/<code>InvalidPathError</code> propagate on malformed path) and raise
+  <code>CommitFileNotFoundError(self.dataset_name, norm_path)</code> if absent.</li>
+<li><code>materialize(...)</code> delegates to <code>materialize_commit(self.manifest,
+  blob_store, Path(dest_dir), cache=cache, root_uri=root_uri, ...)</code>.</li>
+<li><code>local_files(...)</code> returns <code>LocalFileView(self.manifest, blob_store,
+  cache=cache, root_uri=root_uri, link_mode=link_mode)</code>.</li>
+<li><code>diff(other)</code> is dataset-agnostic (pure zero-I/O comparison via
+  <code>diff_commits(self.manifest, other.manifest)</code>).</li>
+<li>Equality compares <code>(self.dataset_name, self.hash)</code>; <code>__hash__</code> hashes
+  <code>(self.dataset_name, self.hash)</code>.</li>
+<li><code>__repr__</code>: truncates <code>self.message</code> to 60 characters (<code>preview =
+  msg[:57] + "..." if len(msg) &gt; 60 else msg</code>) and returns
+  <code>f"Commit(hash={self.short_hash!r}, dataset={self.dataset_name!r},
+  files={self.file_count}, message={preview!r})"</code> (control chars escaped via
+  <code>{!r}</code>).</li>
+</ul>
+<h2 id="query-helpers-kirinquery">Query Helpers (<code>kirin.query</code>)</h2>
+<p>Pure, side-effect-free helpers operating on <code>Commit</code> metadata and iterables:</p>
+<pre><code class="language-python">MetadataPredicate: TypeAlias = Callable[[Mapping[str, Any]], bool]
+
+def get_metadata_value(
+    metadata: Mapping[str, Any],
+    key_path: str,
+    default: Any = None,
+) -&gt; Any: ...
+
+def metadata_exists(key_path: str) -&gt; MetadataPredicate: ...
+def metadata_equals(key_path: str, expected: Any) -&gt; MetadataPredicate: ...
+def metadata_in(
+    key_path: str, allowed: Collection[Any]
+) -&gt; MetadataPredicate: ...
+def metadata_gt(key_path: str, threshold: int | float) -&gt; MetadataPredicate: ...
+def metadata_gte(key_path: str, threshold: int | float) -&gt; MetadataPredicate: ...
+def metadata_lt(key_path: str, threshold: int | float) -&gt; MetadataPredicate: ...
+def metadata_lte(key_path: str, threshold: int | float) -&gt; MetadataPredicate: ...
+
+def find_commits(
+    commits: Iterable[Commit],
+    *,
+    tags: Sequence[str] | None = None,
+    metadata_filter: MetadataPredicate | None = None,
+    limit: int | None = None,
+) -&gt; list[Commit]: ...
+</code></pre>
+<p>Type-safety &amp; performance rules (consistent with JCS &amp; Commit Engine LLD):</p>
+<ul>
+<li><strong>Eager validation at predicate construction</strong>:</li>
+<li><code>key_path</code> must be a non-empty <code>str</code> with no empty segments (<code>""</code>,
+    <code>"a..b"</code>, <code>".a"</code>, <code>"a."</code> raise <code>ValueError</code>; non-<code>str</code> raises <code>TypeError</code>).
+    Segments (<code>tuple(key_path.split("."))</code>) are pre-split once at construction.</li>
+<li><code>metadata_equals(key_path, expected)</code>: validates and precomputes
+    <code>expected_jcs = dumps_jcs(expected)</code> <strong>once at construction</strong> (raises
+    <code>ValueError</code> immediately on <code>NaN</code>, non-JSON types, or out-of-range ints).</li>
+<li><code>metadata_in(key_path, allowed)</code>: rejects bare <code>str</code> or <code>bytes</code> with
+    <code>TypeError</code> (prevents character iteration); materializes and precomputes
+    <code>allowed_jcs = frozenset(dumps_jcs(v) for v in allowed)</code> <strong>once at
+    construction</strong> (raises <code>ValueError</code> immediately on invalid values; safe
+    against one-shot iterators).</li>
+<li><code>metadata_gt</code> / <code>metadata_gte</code> / <code>metadata_lt</code> / <code>metadata_lte</code>: reject
+    <code>bool</code> or non-finite (<code>NaN</code>/<code>Infinity</code>) <code>threshold</code> at construction
+    (<code>ValueError</code>).</li>
+<li><strong>Evaluation semantics</strong>:</li>
+<li><code>get_metadata_value(metadata, key_path, default=None)</code>: traverses
+    pre-split/validated segments across <code>Mapping</code> levels; returns <code>default</code> if
+    any key is missing or an intermediate value is not a <code>Mapping</code>.</li>
+<li><code>metadata_exists(key_path)</code>: returns <code>True</code> iff the final key is present
+    (even when its value is JSON <code>null</code> / <code>None</code>); returns <code>False</code> if missing
+    or any intermediate is not a <code>Mapping</code>.</li>
+<li><code>metadata_equals</code> / <code>metadata_in</code>: compare <code>dumps_jcs(actual)</code> against
+    precomputed <code>expected_jcs</code> / <code>allowed_jcs</code> (type-strict: <code>1 != True</code>,
+    <code>0 != False</code>); return <code>False</code> if key is missing.</li>
+<li>Numeric predicates match ONLY when the resolved value satisfies
+    <code>type(val) in (int, float)</code> and <code>math.isfinite(val)</code> (explicitly rejecting
+    Python <code>bool</code>).</li>
+<li><strong><code>find_commits</code></strong>:</li>
+<li>Validates <code>limit is None or (type(limit) is int and limit &gt;= 0)</code>
+    (<code>ValueError</code>). Returns <code>[]</code> immediately on <code>limit == 0</code>.</li>
+<li>When <code>tags</code> is provided (rejecting bare <code>str</code>/<code>bytes</code> with <code>TypeError</code>),
+    commit must contain <strong>all</strong> specified tags.</li>
+<li>Stops consuming <code>commits</code> as soon as <code>limit</code> matches are collected (note:
+    <code>limit</code> caps matched output, not commits scanned — non-matching queries
+    scan the full iterable).</li>
+<li>Exceptions raised by user <code>metadata_filter</code> or the underlying <code>commits</code>
+    iterator propagate unchanged (no partial results).</li>
+</ul>
+<h2 id="error-handling">Error Handling</h2>
+<p>The API layer introduces <strong>no new exception classes</strong> — every error maps
+cleanly to the unified <code>kirin.exceptions</code> hierarchy defined across the three
+lower LLDs (plus <code>TypeError</code>/<code>ValueError</code> for invalid Python arguments):</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Call Site(s)</th>
+<th>Exception</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Invalid <code>add_files</code> container/item type (bare <code>str</code>/<code>bytes</code>, <code>TextIOBase</code>, ML/plot object), invalid <code>cache</code> option, bare <code>str</code> in <code>metadata_in</code>/<code>tags</code>, non-<code>str</code> path/name</td>
+<td><code>Catalog</code>, <code>Dataset</code>, <code>Commit</code>, <code>kirin.query</code></td>
+<td><code>TypeError</code></td>
+</tr>
+<tr>
+<td>Invalid <code>mode</code> in <code>File.open()</code>, empty/malformed <code>key_path</code>, <code>bool</code>/non-finite threshold or non-JSON <code>expected</code>/<code>allowed</code> in <code>kirin.query</code>, <code>limit &lt; 0</code>, malformed commit ref (<code>&lt; 4</code> hex chars / non-hex)</td>
+<td><code>File.open</code>, <code>Dataset</code>, <code>kirin.query</code></td>
+<td><code>ValueError</code></td>
+</tr>
+<tr>
+<td>Invalid dataset name, logical path, empty basename, symlink/junction escape</td>
+<td><code>Catalog</code>, <code>Dataset</code>, <code>Commit</code>, <code>File.download_to</code></td>
+<td><code>InvalidPathError</code></td>
+</tr>
+<tr>
+<td><code>commit()</code> or <code>update_description()</code> while <code>is_detached</code> is <code>True</code></td>
+<td><code>Dataset.commit</code>, <code>Dataset.update_description</code></td>
+<td><code>DetachedHeadError</code></td>
+</tr>
+<tr>
+<td><code>commit()</code> with neither <code>add_files</code> nor <code>remove_files</code></td>
+<td><code>Dataset.commit</code></td>
+<td><code>EmptyCommitError</code></td>
+</tr>
+<tr>
+<td>Absent dataset</td>
+<td><code>Catalog.get_dataset</code>, <code>Catalog.delete_dataset(missing_ok=False)</code>, <code>Dataset.checkout</code>, <code>Dataset.update_description</code>, <code>Dataset.iter_history</code>, <code>Dataset.history</code>, <code>Dataset.find_commits</code></td>
+<td><code>DatasetNotFoundError</code></td>
+</tr>
+<tr>
+<td><code>create_dataset(exist_ok=False)</code> when dataset already exists</td>
+<td><code>Catalog.create_dataset</code></td>
+<td><code>DatasetAlreadyExistsError</code></td>
+</tr>
+<tr>
+<td>Remote <code>head.json</code> advanced concurrently since observed, or concurrent-delete race on <code>create_dataset(exist_ok=True)</code></td>
+<td><code>Catalog.create_dataset(exist_ok=True)</code>, <code>Dataset.commit</code>, <code>Dataset.update_description</code>, <code>Catalog.gc</code> (Step 6)</td>
+<td><code>ConcurrentCommitError</code></td>
+</tr>
+<tr>
+<td>Commit ref matches zero commits, or <code>materialize()</code>/<code>local_files()</code> on empty uncommitted dataset</td>
+<td><code>Dataset.get_commit</code>, <code>Dataset.checkout</code>, <code>Dataset.compare_commits</code>, <code>Dataset.iter_history(start_ref=...)</code>, <code>Dataset.history(start_ref=...)</code>, <code>Dataset.materialize</code>, <code>Dataset.local_files</code></td>
+<td><code>CommitNotFoundError</code></td>
+</tr>
+<tr>
+<td>Short commit prefix (4–63 hex chars) matches <code>&gt;= 2</code> reachable commits</td>
+<td><code>Dataset.get_commit</code>, <code>Dataset.checkout</code>, <code>Dataset.compare_commits</code>, <code>Dataset.iter_history(start_ref=...)</code>, <code>Dataset.history(start_ref=...)</code></td>
+<td><code>AmbiguousCommitError</code></td>
+</tr>
+<tr>
+<td>Missing logical path on file read/open/download or <code>remove_files</code></td>
+<td><code>Dataset.commit(remove_files=...)</code>, <code>Commit</code>/<code>Dataset</code> <code>read_*</code>/<code>open_file</code>/<code>download_file</code>/<code>materialize(paths=...)</code></td>
+<td><code>CommitFileNotFoundError</code></td>
+</tr>
+<tr>
+<td>Destination already exists with <code>overwrite=False</code></td>
+<td><code>File.download_to</code>, <code>Commit.download_file</code>, <code>Dataset.download_file</code>, <code>Commit.materialize</code>, <code>Dataset.materialize</code></td>
+<td><code>FileExistsError</code></td>
+</tr>
+<tr>
+<td><code>read_bytes(max_bytes=...)</code> limit exceeded, or head/commit manifest exceeds write-side byte limit</td>
+<td><code>File.read_bytes</code>, <code>Commit.read_bytes</code>, <code>Dataset.read_bytes</code>, <code>Dataset.commit</code>, <code>Dataset.update_description</code>, <code>Catalog.create_dataset</code></td>
+<td><code>PayloadTooLargeError</code></td>
+</tr>
+<tr>
+<td>SHA-256 / size mismatch, Pass-2 upload mutation, corrupt/unsupported JSON manifest, or history cycle</td>
+<td>Any commit/blob read, <code>commit()</code>, <code>refresh()</code>, <code>gc()</code></td>
+<td><code>IntegrityError</code>, <code>CorruptManifestError</code>, <code>UnsupportedFormatError</code></td>
+</tr>
+<tr>
+<td>Backend auth, config, unsupported CAS, missing remote object, or I/O errors</td>
+<td>Any storage-backed <code>Catalog</code>/<code>Dataset</code>/<code>Commit</code>/<code>File</code> call</td>
+<td><code>StorageAuthError</code>, <code>StorageConfigError</code>, <code>StorageNotSupportedError</code>, <code>ObjectNotFoundError</code>, <code>StorageError</code></td>
+</tr>
+<tr>
+<td>Insecure cache root permissions/symlinks, or unsupported explicit <code>link_mode="reflink"</code> / <code>"hardlink"</code></td>
+<td><code>Catalog</code>/<code>Dataset</code> init (with cache), <code>File.open</code>, <code>File.download_to</code>, <code>materialize()</code></td>
+<td><code>CachePermissionError</code>, <code>CacheError</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="edge-cases">Edge Cases</h2>
+<ul>
+<li>
+<p><strong>Implicit dataset creation on standalone <code>Dataset.commit()</code></strong>: Opening
+  <code>Dataset(root, "new_ds")</code> performs no repository writes, and its first
+  <code>commit()</code> atomically creates <code>head.json</code> (<code>description=""</code>,
+  <code>commit_count=1</code>) via <code>put_if_absent</code> (raising <code>ConcurrentCommitError</code> on a
+  concurrent-creator race). By contrast, <code>Catalog.get_dataset("new_ds")</code>
+  requires an existing <code>head.json</code> unless <code>create_if_missing=True</code>.</p>
+</li>
+<li>
+<p><strong>Bare string passed to <code>add_files</code> or <code>metadata_in</code></strong>: Raises <code>TypeError</code>
+  rather than iterating characters.</p>
+</li>
+<li><strong>Sequence vs. mapping <code>add_files</code></strong>: Sequence form flattens local paths to
+  their basename (<code>Path(p).name</code>); use the <code>Mapping</code> form or <code>FileAddition</code> for
+  nested logical paths. Duplicate basenames in one sequence raise
+  <code>InvalidPathError</code>.</li>
+<li><strong>Text-mode stream passed in <code>add_files</code></strong>: <code>open("a.txt")</code> (<code>TextIOBase</code>)
+  is rejected upfront with <code>TypeError</code> before any blobs upload.</li>
+<li><strong>String values in <code>add_files</code> mapping</strong>: <code>{"notes.txt": "/tmp/notes.txt"}</code>
+  reads file <code>/tmp/notes.txt</code>; passing literal content requires <code>bytes</code>.</li>
+<li><strong>Detached checkout behavior</strong>: <code>ds.checkout(ref)</code> pins <code>ref</code> (even if <code>ref</code>
+  is currently latest), blocks <code>commit()</code> and <code>update_description()</code> with
+  <code>DetachedHeadError</code>, and anchors <code>history()</code> / <code>iter_history()</code> /
+  <code>find_commits()</code> to the pinned commit. <code>ds.checkout()</code> re-attaches to live
+  <code>HEAD</code>.</li>
+<li><strong>Stale <code>Dataset</code> handle under concurrent writer</strong>: Attached handles that
+  have loaded <code>head.json</code> (via <code>Catalog.get_dataset</code>, <code>create_dataset</code>,
+  <code>refresh</code>, <code>checkout(None)</code>, <code>update_description</code>, or <code>commit</code>) pass
+  <code>expected_parent = _observed_head.head</code> automatically, triggering
+  <code>ConcurrentCommitError</code> on remote advance instead of stacking silently.</li>
+<li><strong>Remotely deleted dataset on <code>refresh()</code></strong>: <code>refresh()</code> sets
+  <code>_observed_head = None</code> (and <code>_active_commit = None</code> when attached) without
+  raising <code>AttributeError</code>.</li>
+<li><strong>Side-effect-free <code>repr()</code> with zero secret leakage</strong>: <code>Catalog.__repr__</code>,
+  <code>Dataset.__repr__</code>, <code>Commit.__repr__</code>, and <code>File.__repr__</code> perform zero I/O,
+  escape control characters with <code>{!r}</code>, and never expose <code>storage_options</code> or
+  raw credentials.</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><strong><code>kirin.storage</code></strong>: <code>resolve_backend</code>, <code>StorageBackend</code>, <code>ObjectInfo</code>,
+  <code>ObjectVersion</code>, <code>GetResponse</code>, <code>ListDelimiterResult</code>, <code>verify_cas_support</code>,
+  <code>CommitManifest</code>, <code>FileEntry</code>, <code>HeadManifest</code>, <code>DEFAULT_CHUNK_SIZE</code>,
+  <code>DEFAULT_BUFFER_SIZE</code>, <code>COMMIT_MAX_BYTES</code>, <code>normalize_logical_path</code>,
+  <code>validate_dataset_name</code>, <code>dumps_jcs</code>, <code>kirin.exceptions.*</code>.</li>
+<li><strong><code>kirin.engine</code></strong>: <code>BlobStore</code>, <code>CommitEngine</code>, <code>GarbageCollector</code>,
+  <code>FileAddition</code>, <code>CommitResult</code>, <code>CommitDiff</code>, <code>GCReport</code>, <code>UNSET</code>,
+  <code>UnsetType</code>, <code>diff_commits</code>.</li>
+<li><strong><code>kirin.cache</code></strong>: <code>CacheConfig</code>, <code>CacheStats</code>, <code>EvictionReport</code>,
+  <code>LocalCache</code>, <code>LocalFileView</code>, <code>MaterializeReport</code>, <code>LinkMode</code>,
+  <code>ViewLinkMode</code>, <code>default_cache_enabled</code>, <code>open_verified_blob</code>,
+  <code>materialize_commit</code>, <code>copy_or_reflink</code>.</li>
+<li><strong><code>loguru</code></strong>: Structured logging (no sink mutation on import).</li>
+<li><strong>Python standard library</strong>: <code>collections.abc</code>, <code>contextlib</code>, <code>datetime</code>,
+  <code>io</code>, <code>math</code>, <code>os</code>, <code>pathlib</code>, <code>types</code>, <code>typing</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+<li><a href="../../storage-backend/LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../../commit-engine/LLD/">Commit Engine &amp; Concurrency LLD</a></li>
+<li><a href="../../local-cache/LLD/">Local Cache &amp; File Materialization LLD</a></li>
+<li><a href="../catalog-dataset-api-EARS/">Catalog &amp; Dataset API EARS</a></li>
+<li><a href="../commit-file-api-EARS/">Commit &amp; File API EARS</a></li>
+<li><a href="../query-packaging-EARS/">Query &amp; Packaging EARS</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

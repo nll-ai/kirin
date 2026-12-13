@@ -1,0 +1,711 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Linear, content-addressed file versioning for Python.">
+      
+      
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Storage Format - EARS - Kirin</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#storage-format-ears" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Kirin" class="md-header__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Kirin
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Storage Format - EARS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Kirin" class="md-nav__button md-logo" aria-label="Kirin" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Kirin
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../high-level-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    High-Level Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Designs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Designs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Storage Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../commit-engine/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commit Engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../local-cache/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-api/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auth/LLD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Authentication & Proxy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#layout-keys-validators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layout Keys &amp; Validators
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#strict-json-timestamps-rfc-8785-jcs-canonical-hashing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Strict JSON, Timestamps &amp; RFC 8785 (JCS) Canonical Hashing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#manifest-schemas-headjson-commitshashjson" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifest Schemas (head.json &amp; commits/&lt;hash&gt;.json)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related Documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="storage-format-ears">Storage Format - EARS</h1>
+<p><strong>Parent LLD</strong>: ./LLD.md</p>
+<h2 id="layout-keys-validators">Layout Keys &amp; Validators</h2>
+<ul>
+<li>[x] <strong>STOR-FMT-001</strong>: If any non-<code>str</code> value is passed to
+  <code>validate_storage_key</code>, <code>validate_storage_prefix</code>, <code>validate_dataset_name</code>,
+  <code>normalize_logical_path</code>, or <code>validate_sha256</code>, then the system shall raise
+  <code>TypeError</code>.</li>
+<li>[x] <strong>STOR-FMT-002</strong>: If any string passed to <code>validate_storage_key</code> or
+  <code>normalize_logical_path</code> fails strict UTF-8 encoding or contains any
+  character whose Unicode general category is in <code>{"Cc", "Cf", "Cs"}</code> (such as
+  <code>0x00</code>–<code>0x1F</code>, <code>0x7F</code>, <code>0x80</code>–<code>0x9F</code>, bidirectional overrides, BOM <code>U+FEFF</code>,
+  or lone surrogates), then the system shall raise <code>InvalidPathError</code>.</li>
+<li>[x] <strong>STOR-FMT-003</strong>: When <code>validate_storage_key</code> is called, the system shall
+  reject empty strings, leading or trailing <code>/</code>, <code>//</code>, <code>\</code>, <code>.</code> or <code>..</code>
+  segments, any key whose first segment after <code>rstrip(". ").casefold()</code> equals
+  <code>".kirin-locks"</code>, any <code>.kirin-probe</code> key not matching
+  <code>\.kirin-probe/[0-9a-f]{32}</code>, and any 3-segment <code>datasets/*/head.json</code>
+  case or trailing-dot/space alias that is not exact lowercase
+  <code>datasets/&lt;valid_dataset_name&gt;/head.json</code>, raising <code>InvalidPathError</code>.</li>
+<li>[x] <strong>STOR-FMT-004</strong>: When <code>validate_storage_prefix</code> is called, the system
+  shall return <code>None</code> for <code>""</code>, strip at most one trailing <code>/</code> for non-empty
+  input, validate the result via <code>validate_storage_key</code>, and reject any prefix
+  whose first segment after <code>rstrip(". ").casefold()</code> is in
+  <code>{".kirin-locks", ".kirin-probe"}</code> with <code>InvalidPathError</code>.</li>
+<li>[x] <strong>STOR-FMT-005</strong>: When <code>validate_dataset_name</code> is called, the system
+  shall accept only strings matching <code>re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,127}",
+  name)</code> that do not end with <code>.</code> and whose base stem before the first <code>.</code> is
+  not a Windows reserved device name (<code>con</code>, <code>prn</code>, <code>aux</code>, <code>nul</code>,
+  <code>com0</code>–<code>com9</code>, <code>lpt0</code>–<code>lpt9</code>), raising <code>InvalidPathError</code> otherwise.</li>
+<li>[x] <strong>STOR-FMT-006</strong>: When <code>normalize_logical_path</code> is called, the system
+  shall normalize to Unicode NFC, enforce total UTF-8 length <code>&lt;= 1024</code> bytes
+  and per-segment UTF-8 length <code>&lt;= 255</code> bytes, reject <code>\</code>, leading/trailing
+  <code>/</code>, <code>//</code>, <code>.</code>, <code>..</code>, <code>&lt; &gt; : " | ? *</code>, trailing <code>.</code> or ASCII space per
+  segment, and Windows reserved device stems per segment, raising
+  <code>InvalidPathError</code> on violation.</li>
+<li>[x] <strong>STOR-FMT-007</strong>: When <code>validate_sha256</code> is called, the system shall
+  accept only strings matching <code>re.fullmatch(r"[0-9a-f]{64}", digest)</code> and
+  raise <code>InvalidPathError</code> otherwise.</li>
+<li>[x] <strong>STOR-FMT-008</strong>: When layout key helpers are called, the system shall
+  validate inputs before formatting and return <code>"blobs"</code> for <code>blobs_prefix()</code>,
+  <code>"datasets"</code> for <code>datasets_prefix()</code>, <code>"blobs/{h[:2]}/{h[2:]}"</code> for
+  <code>blob_key(h)</code>, <code>"datasets/{name}"</code> for <code>dataset_prefix(name)</code>,
+  <code>"datasets/{name}/head.json"</code> for <code>head_key(name)</code>,
+  <code>"datasets/{name}/commits"</code> for <code>commits_prefix(name)</code>,
+  <code>"datasets/{name}/commits/{h}.json"</code> for <code>commit_key(name, h)</code>, and
+  <code>".kirin-probe/{token}"</code> for <code>probe_key(token)</code>.</li>
+<li>[x] <strong>STOR-FMT-009</strong>: When <code>is_mutable_head_key(key)</code> is called, the system
+  shall return <code>True</code> if and only if <code>key</code> matches exact
+  <code>datasets/&lt;valid_dataset_name&gt;/head.json</code> and <code>False</code> otherwise.</li>
+</ul>
+<h2 id="strict-json-timestamps-rfc-8785-jcs-canonical-hashing">Strict JSON, Timestamps &amp; RFC 8785 (JCS) Canonical Hashing</h2>
+<ul>
+<li>[x] <strong>STOR-FMT-010</strong>: When <code>parse_strict_json</code> parses manifest bytes, the
+  system shall reject UTF-8 BOM, invalid UTF-8, <code>NaN</code>, <code>Infinity</code>, <code>-Infinity</code>,
+  overflow floats such as <code>1e400</code>, integers outside <code>[-(2**53 - 1),
+  2**53 - 1]</code>, duplicate JSON object keys, non-dict root values, and container
+  nesting depth <code>&gt; max_depth</code> (root = <code>1</code>, default <code>max_depth = 32</code>), raising
+  <code>CorruptManifestError</code>.</li>
+<li>[x] <strong>STOR-FMT-011</strong>: If a parsed manifest's <code>format_version</code> is missing or
+  fails <code>type(v) is int</code> (including <code>True</code>, <code>False</code>, or <code>1.0</code>), then the system
+  shall raise <code>CorruptManifestError</code>.</li>
+<li>[x] <strong>STOR-FMT-012</strong>: If a parsed manifest's <code>format_version</code> is an integer
+  other than <code>1</code>, then the system shall raise <code>UnsupportedFormatError</code>.</li>
+<li>[x] <strong>STOR-FMT-013</strong>: When <code>format_utc_timestamp</code> formats a <code>datetime</code>, the
+  system shall emit exact 27-character UTC microsecond ISO-8601 format
+  <code>YYYY-MM-DDTHH:MM:SS.ffffffZ</code>.</li>
+<li>[x] <strong>STOR-FMT-014</strong>: If <code>parse_utc_timestamp</code> receives a non-string, a
+  timestamp not ending with <code>"Z"</code> (including naive timestamps or <code>+00:00</code>
+  offsets), an unparseable timestamp, or a leap second (<code>second == 60</code>), then
+  the system shall raise <code>CorruptManifestError</code>.</li>
+<li>[x] <strong>STOR-FMT-015</strong>: When <code>dumps_jcs</code> serializes a JSON value, the system
+  shall emit RFC 8785 (JCS) UTF-8 bytes with UTF-16 code-unit key sorting,
+  <code>-0.0</code> normalized to <code>0</code>, ES6 number formatting, minimal string escaping, and
+  no extraneous whitespace, raising <code>ValueError</code> on unsupported types,
+  non-finite numbers, integers outside <code>[-(2**53 - 1), 2**53 - 1]</code>, or
+  container depth <code>&gt; max_depth</code>.</li>
+<li>[x] <strong>STOR-FMT-016</strong>: When <code>compute_commit_hash</code> hashes a commit payload
+  excluding <code>"hash"</code> (and including <code>"dataset_name"</code>), the system shall return
+  the 64-character lowercase hex SHA-256 of <code>dumps_jcs(payload_without_hash)</code>.</li>
+<li>[x] <strong>STOR-FMT-017</strong>: When <code>freeze_json_value</code> freezes parsed or constructed
+  metadata, the system shall recursively convert <code>dict</code> values to
+  <code>MappingProxyType</code> and <code>list</code> values to <code>tuple</code>.</li>
+</ul>
+<h2 id="manifest-schemas-headjson-commitshashjson">Manifest Schemas (<code>head.json</code> &amp; <code>commits/&lt;hash&gt;.json</code>)</h2>
+<ul>
+<li>[x] <strong>STOR-FMT-020</strong>: When <code>parse_head_manifest(raw, dataset_name=...)</code> runs,
+  the system shall enforce <code>format_version == 1</code>, exact <code>dataset_name</code> match,
+  unknown-key rejection, strict UTF-8 <code>description</code> with no <code>{"Cc", "Cf",
+  "Cs"}</code> characters except <code>\n</code> and <code>\t</code>, <code>(head is None) == (commit_count ==
+  0)</code> with <code>type(commit_count) is int and commit_count &gt;= 0</code>, validated SHA-256
+  <code>head</code> when non-null, and <code>parse_utc_timestamp(updated_at)</code>, raising
+  <code>UnsupportedFormatError</code> or <code>CorruptManifestError</code> on violation.</li>
+<li>[x] <strong>STOR-FMT-021</strong>: When <code>serialize_head_manifest</code> encodes a
+  <code>HeadManifest</code>, the system shall validate all fields (<code>ValueError</code> on invalid
+  field values) and raise <code>PayloadTooLargeError</code> if the encoded UTF-8 bytes
+  exceed <code>HEAD_MAX_BYTES</code> (<code>65_536</code>).</li>
+<li>[x] <strong>STOR-FMT-022</strong>: When <code>parse_commit_manifest(raw, dataset_name=...,
+  expected_hash=...)</code> validates commit-level fields, the system shall enforce
+  <code>format_version == 1</code>, unknown top-level key rejection, exact <code>dataset_name</code>
+  match, <code>hash</code> matching <code>[0-9a-f]{64}</code>, <code>parent_hash</code> equal to <code>None</code> or a
+  64-char hex digest <code>!= hash</code>, non-empty non-whitespace <code>message</code>
+  (<code>&lt;= MESSAGE_MAX_BYTES</code> UTF-8 bytes, no <code>{"Cc", "Cf", "Cs"}</code> except
+  <code>\n</code>/<code>\t</code>), <code>parse_utc_timestamp(timestamp)</code>, unique non-empty control-free
+  <code>tags</code>, <code>type(metadata) is dict</code> within document depth <code>&lt;= 32</code>,
+  already-normalized <code>files</code> keys, case-folded NFC uniqueness, and case-folded
+  segment-prefix separation, raising <code>UnsupportedFormatError</code> or
+  <code>CorruptManifestError</code> on violation.</li>
+<li>[x] <strong>STOR-FMT-023</strong>: When <code>parse_commit_manifest</code> validates each <code>FileEntry</code>
+  under <code>files</code>, the system shall reject unknown <code>FileEntry</code> keys, require
+  <code>hash</code> matching <code>[0-9a-f]{64}</code>, require <code>type(size) is int and size &gt;= 0</code>,
+  require <code>content_type</code> to be <code>None</code> or ASCII <code>&lt;= CONTENT_TYPE_MAX_LEN</code> (255)
+  matching <code>type/subtype</code> token syntax before optional <code>;</code> parameters with no
+  control/CR/LF/bidi characters, and require <code>type(metadata) is dict</code> within
+  document depth <code>&lt;= 32</code>, raising <code>CorruptManifestError</code> on violation.</li>
+<li>[x] <strong>STOR-FMT-024</strong>: If <code>parse_commit_manifest</code> finds <code>commit["hash"] !=
+  expected_hash</code> or <code>compute_commit_hash(payload_without_hash) !=
+  commit["hash"]</code>, then the system shall raise <code>IntegrityError</code>; otherwise the
+  system shall return a deeply frozen <code>CommitManifest</code>.</li>
+<li>[x] <strong>STOR-FMT-025</strong>: When <code>serialize_commit_manifest(manifest,
+  max_bytes=COMMIT_MAX_BYTES)</code> encodes a <code>CommitManifest</code>, the system shall
+  validate all schema invariants and <code>max_depth &lt;= 32</code> via <code>dumps_jcs</code>
+  (<code>ValueError</code> on invalid values) and raise <code>PayloadTooLargeError</code> if the
+  encoded bytes exceed <code>max_bytes</code>.</li>
+</ul>
+<h2 id="related-documents">Related Documents</h2>
+<ul>
+<li><a href="../LLD/">Storage Backend &amp; On-Disk Format LLD</a></li>
+<li><a href="../../../high-level-design/">High-Level Design</a></li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
