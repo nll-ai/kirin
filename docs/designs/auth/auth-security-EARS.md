@@ -33,9 +33,9 @@
 - [x] **AUTH-SEC-007**: If `allowed_redirect_hosts` passed to
   `HttpProxyBackend` is a bare `str` or `bytes`, then the system shall raise
   `TypeError`.
-- [x] **AUTH-SEC-008**: If `allowed_redirect_hosts` passed to
-  `HttpProxyBackend` contains an empty or dot-only entry, then the system shall
-  raise `StorageConfigError`.
+- [x] **AUTH-SEC-008**: If `allow_presigned_redirects=True` with
+  `allowed_redirect_hosts is None`, or if `allowed_redirect_hosts` contains an
+  empty or dot-only entry, then the system shall raise `StorageConfigError`.
 - [x] **AUTH-SEC-009**: If a presigned redirect target host fails exact or DNS
   label-boundary suffix match against `allowed_redirect_hosts`, then the system
   shall raise `StorageError`.

@@ -550,13 +550,13 @@ buffer_size=buffer_size)` inside a context manager:
     `307` / `302` with an absolute `https://` `Location` URL (or `http://` only
     when `allow_http=True`), zero embedded `userinfo` (`StorageError` if
     present), max **1** hop.
-  - `allowed_redirect_hosts`: rejects bare `str`/`bytes` (`TypeError`) and
-    empty or dot-only entries (`StorageConfigError`). Normalizes entries and
-    target host lowercase without trailing `.`, matching ONLY exact host or
-    DNS label-boundary suffix (`host == norm or host.endswith("." + norm)`),
-    raising `StorageError` on mismatch (documented: omitting
-    `allowed_redirect_hosts` trusts the proxy's `Location` host, with residual
-    blind-SSRF risk if the proxy is compromised).
+  - `allowed_redirect_hosts`: **required** whenever
+    `allow_presigned_redirects=True` (omitting it raises `StorageConfigError`
+    to prevent SSRF). Rejects bare `str`/`bytes` (`TypeError`) and empty or
+    dot-only entries (`StorageConfigError`). Normalizes entries and target host
+    lowercase without trailing `.`, matching ONLY exact host or DNS
+    label-boundary suffix (`host == norm or host.endswith("." + norm)`),
+    raising `StorageError` on mismatch.
   - **Complete header stripping**: the redirected fetch builds a **fresh
     request carrying ZERO proxy or caller headers** (no `Authorization`, no
     `X-Kirin-Protocol-Version`, no `Cookie`, no custom caller `headers`) —

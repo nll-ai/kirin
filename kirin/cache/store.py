@@ -25,7 +25,7 @@ import threading
 import time
 import uuid
 from collections.abc import Collection, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import BinaryIO
 
@@ -583,7 +583,7 @@ class LocalCache:
         root_uri: str,
         expected_hash: str,
         expected_size: int,
-    ) -> Iterator[BinaryIO]:
+    ) -> AbstractContextManager[BinaryIO]:
         """Return context-managed verified seekable BinaryIO handle."""
         return open_verified_blob(
             blob_store,
@@ -591,7 +591,7 @@ class LocalCache:
             expected_size,
             cache=self,
             root_uri=root_uri,
-        )  # type: ignore[return-value]
+        )
 
     # --- Eviction, stats, and clear ---
 

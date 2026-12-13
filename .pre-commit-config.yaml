@@ -19,7 +19,7 @@ repos:
     hooks:
       - id: pixi-install
         name: Keep lockfile up-to-date
-        entry: pixi install
+        entry: pixi install --locked
         language: system
         always_run: true
         require_serial: true

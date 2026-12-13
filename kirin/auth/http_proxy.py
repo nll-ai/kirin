@@ -320,6 +320,11 @@ class HttpProxyBackend:
         self.timeout_seconds = validate_positive_timeout(timeout_seconds)
         self.allow_http = allow_http
         self.allow_presigned_redirects = allow_presigned_redirects
+        if allow_presigned_redirects and allowed_redirect_hosts is None:
+            raise StorageConfigError(
+                "allow_presigned_redirects=True requires an explicit "
+                "allowed_redirect_hosts allowlist to prevent SSRF"
+            )
         self.allowed_redirect_hosts = validate_redirect_host_allowlist(
             allowed_redirect_hosts
         )
@@ -358,7 +363,7 @@ class HttpProxyBackend:
     def map_http_error(
         self,
         status: int,
-        headers: Mapping[str, str],
+        headers: Mapping[str, str] | Any,
         *,
         key: str = "",
         op: str = "",
@@ -373,7 +378,8 @@ class HttpProxyBackend:
         if status == 501:
             return StorageNotSupportedError(msg)
         if status == 400:
-            err_code = (headers.get("X-Kirin-Error") or "").strip().lower()
+            err_header = headers.get("X-Kirin-Error") if headers is not None else None
+            err_code = (err_header or "").strip().lower()
             if err_code == "invalid_path":
                 return InvalidPathError(msg)
             return StorageError(msg)
@@ -533,7 +539,7 @@ class HttpProxyBackend:
             resp = conn.getresponse()
             if resp.status != 200:
                 raise self.map_http_error(
-                    resp.status, dict(resp.getheaders()), key=valid_key, op="head"
+                    resp.status, resp.headers, key=valid_key, op="head"
                 )
             return self.info_from_headers(valid_key, resp)
         except (StorageError, InvalidPathError):
@@ -567,7 +573,7 @@ class HttpProxyBackend:
         try:
             if resp.status != 200:
                 raise self.map_http_error(
-                    resp.status, dict(resp.getheaders()), key=valid_key, op="get_bytes"
+                    resp.status, resp.headers, key=valid_key, op="get_bytes"
                 )
             raw_cl = resp.getheader("Content-Length")
             if max_bytes is not None and raw_cl is not None:
@@ -624,7 +630,7 @@ class HttpProxyBackend:
         try:
             if resp.status != 200:
                 raise self.map_http_error(
-                    resp.status, dict(resp.getheaders()), key=valid_key, op="get_stream"
+                    resp.status, resp.headers, key=valid_key, op="get_stream"
                 )
 
             def chunk_iter() -> Iterator[bytes]:
@@ -688,7 +694,7 @@ class HttpProxyBackend:
                     f"Proxy Range unsatisfiable (HTTP 416) on {self.root_uri} ({key!r})"
                 )
             raise self.map_http_error(
-                resp.status, dict(resp.getheaders()), key=key, op="open_reader"
+                resp.status, resp.headers, key=key, op="open_reader"
             )
         except (StorageError, InvalidPathError):
             raise
@@ -751,25 +757,29 @@ class HttpProxyBackend:
                 for hk, hv in headers.items():
                     conn.putheader(hk, hv)
                 conn.endheaders()
-                try:
-                    for raw_chunk in data:
-                        if not raw_chunk:
-                            continue
-                        bchunk = bytes(raw_chunk)
-                        conn.send(f"{len(bchunk):x}\r\n".encode("ascii"))
-                        conn.send(bchunk)
-                        conn.send(b"\r\n")
-                except BaseException:
-                    iter_raised = True
-                    conn.close()
-                    raise
+                it = iter(data)
+                while True:
+                    try:
+                        raw_chunk = next(it)
+                    except StopIteration:
+                        break
+                    except BaseException:
+                        iter_raised = True
+                        conn.close()
+                        raise
+                    if not raw_chunk:
+                        continue
+                    bchunk = bytes(raw_chunk)
+                    conn.send(f"{len(bchunk):x}\r\n".encode("ascii"))
+                    conn.send(bchunk)
+                    conn.send(b"\r\n")
                 conn.send(b"0\r\n\r\n")
 
             resp = conn.getresponse()
             if resp.status not in (200, 201):
                 raise self.map_http_error(
                     resp.status,
-                    dict(resp.getheaders()),
+                    resp.headers,
                     key=valid_key,
                     op="put_if_absent",
                 )
@@ -836,10 +846,7 @@ class HttpProxyBackend:
             resp = conn.getresponse()
             if resp.status not in (200, 201):
                 raise self.map_http_error(
-                    resp.status,
-                    dict(resp.getheaders()),
-                    key=valid_key,
-                    op="put_if_match",
+                    resp.status, resp.headers, key=valid_key, op="put_if_match"
                 )
             return ObjectVersion(
                 e_tag=normalize_received_etag(resp.getheader("ETag")),
@@ -871,7 +878,7 @@ class HttpProxyBackend:
             if resp.status == 404 and missing_ok:
                 return
             raise self.map_http_error(
-                resp.status, dict(resp.getheaders()), key=valid_key, op="delete"
+                resp.status, resp.headers, key=valid_key, op="delete"
             )
         except (StorageError, InvalidPathError):
             raise
@@ -942,7 +949,7 @@ class HttpProxyBackend:
                     continue
                 if resp.status != 200:
                     raise self.map_http_error(
-                        resp.status, dict(resp.getheaders()), op="delete_many"
+                        resp.status, resp.headers, op="delete_many"
                     )
                 parsed = self.read_bounded_json_response(resp, op="delete_many")
                 missing = parsed.get("missing", [])
@@ -1002,9 +1009,7 @@ class HttpProxyBackend:
             conn.request("GET", path, headers=self.build_proxy_headers())
             resp = conn.getresponse()
             if resp.status != 200:
-                raise self.map_http_error(
-                    resp.status, dict(resp.getheaders()), op=endpoint
-                )
+                raise self.map_http_error(resp.status, resp.headers, op=endpoint)
             return self.read_bounded_json_response(resp, op=endpoint)
         except (StorageError, InvalidPathError):
             raise

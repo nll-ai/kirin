@@ -1,7 +1,8 @@
 # kirin
 
-Linear, content-addressed file versioning for Python across local disks and
-cloud object stores (`s3://`, `gs://`, `az://`, `file://`, `memory://`).
+Linear, content-addressed file versioning for Python across local disks,
+cloud object stores (`s3://`, `gs://`, `az://`, `file://`, `memory://`),
+and HTTPS storage proxies (`HttpProxyBackend`).
 
 ## Design Principles
 
@@ -37,6 +38,22 @@ with ds.local_files() as files:
     text = local_path.read_text()
 ```
 
+## Authentication & Storage Presets (`kirin.auth`)
+
+Core Kirin stays free of cloud SDKs and CLI dependencies. Use `kirin.auth` for
+CLI-free, S3-compatible, enterprise SSO, or locked-down network setups:
+
+- **S3-compatible presets**: `r2_options`, `minio_options`, `b2_options`, and
+  `s3_compatible_options`.
+- **Enterprise credential vending**: `HttpCredentialProvider` (HTTPS token
+  broker) and `CommandCredentialProvider` (`shell=False` helper compatible with
+  AWS `credential_process`, 1Password CLI, and Vault CLI).
+- **Optional cloud SDK extras**: `kirin[aws]` (`aws_boto3_provider`),
+  `kirin[gcp]` (`google_auth_provider`), `kirin[azure]`
+  (`azure_identity_provider`), or `kirin[all-auth]`.
+- **Locked-down networks**: `HttpProxyBackend` implements `StorageBackend` over
+  Kirin Wire Protocol v1 with zero cloud credentials on client machines.
+
 ## Development
 
 ```bash
@@ -52,3 +69,4 @@ pixi run -e tests ruff check kirin tests
 - [Commit Engine LLD](docs/designs/commit-engine/LLD.md)
 - [Local Cache LLD](docs/designs/local-cache/LLD.md)
 - [Python Library API LLD](docs/designs/python-api/LLD.md)
+- [Authentication & Remote Proxy LLD](docs/designs/auth/LLD.md)

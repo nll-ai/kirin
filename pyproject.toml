@@ -24,6 +24,14 @@ all-auth = [
     "azure-identity>=1.19",
 ]
 
+[tool.bumpversion]
+current_version = "0.0.15"
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
 [tool.hatch.build.targets.wheel]
 packages = ["kirin"]
 
@@ -61,11 +69,11 @@ docs = { features = ["docs"], solve-group = "default" }
 [tool.pixi.feature.tests.dependencies]
 pytest = "*"
 pytest-cov = "*"
-ruff = "*"
+ruff = "==0.8.4"
 
 [tool.pixi.feature.tests.tasks]
-test = "pytest --durations=10 --tb=short -v"
-lint = "ruff check kirin tests"
+test = "pytest --durations=10 --tb=short"
+lint = "ruff check kirin tests && ruff format --check kirin tests"
 
 [tool.pixi.feature.docs.dependencies]
 mkdocs = "*"

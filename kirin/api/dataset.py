@@ -117,6 +117,7 @@ def normalize_add_files(
     if isinstance(add_files, Sequence):
         if not add_files:
             return ()
+        seen_names: set[str] = set()
         out = []
         for item in add_files:
             if isinstance(item, FileAddition):
@@ -137,6 +138,12 @@ def normalize_add_files(
                     raise InvalidPathError(
                         f"Path {item!r} has an empty basename; use a Mapping or FileAddition"
                     )
+                if p.name in seen_names:
+                    raise InvalidPathError(
+                        f"Duplicate basename {p.name!r} in add_files sequence "
+                        f"(from {item!r}); use a Mapping for nested logical paths"
+                    )
+                seen_names.add(p.name)
                 out.append(FileAddition(logical_path=p.name, source=p))
             else:
                 raise TypeError(

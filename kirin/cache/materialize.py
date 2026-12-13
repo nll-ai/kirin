@@ -391,6 +391,12 @@ def materialize_commit(
                 )
                 cache_misses += 1
         else:
+            if link_mode != "auto":
+                logger.warning(
+                    "link_mode={!r} ignored because cache is None; "
+                    "performing a verified download instead",
+                    link_mode,
+                )
             blob_store.download_verified(
                 entry.hash, entry.size, target, overwrite=overwrite
             )

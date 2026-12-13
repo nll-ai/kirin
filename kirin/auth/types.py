@@ -7,9 +7,11 @@
 from __future__ import annotations
 
 import math
+import re
 import ssl
 import threading
 import time
+import unicodedata
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, TypeAlias
@@ -19,7 +21,10 @@ from loguru import logger
 
 from kirin.exceptions import StorageAuthError, StorageConfigError
 from kirin.storage.canonical_json import utc_now
+from kirin.storage.layout import FORBIDDEN_UNICODE_CATEGORIES
 from kirin.storage.sanitize import sanitize_uri
+
+HTTP_HEADER_NAME_RE = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
 
 VendorProviderKind: TypeAlias = Literal["s3", "gcs", "azure"]
 ConditionalPutMode: TypeAlias = Literal["etag", "none"]
@@ -60,17 +65,24 @@ def validate_ssl_context(ctx: ssl.SSLContext | None) -> ssl.SSLContext:
 
 
 def validate_http_header_value(name: str, value: str) -> tuple[str, str]:
-    """Reject CR, LF, NUL, or ASCII control characters in HTTP header names/values."""
+    """Reject CR, LF, NUL, control, and bidi/format characters in HTTP headers."""
     if type(name) is not str or not name:
         raise ValueError("HTTP header name must be a non-empty str")
     if type(value) is not str:
         raise ValueError(f"HTTP header value for {name!r} must be a str")
+    if not HTTP_HEADER_NAME_RE.fullmatch(name):
+        raise ValueError(f"HTTP header name {name!r} contains invalid token characters")
     for part, label in ((name, "header name"), (value, f"header value ({name!r})")):
         for ch in part:
             code = ord(ch)
             if code < 32 or code == 127:
                 raise ValueError(
                     f"HTTP {label} contains forbidden control character U+{code:04X}"
+                )
+            if unicodedata.category(ch) in FORBIDDEN_UNICODE_CATEGORIES:
+                raise ValueError(
+                    f"HTTP {label} contains forbidden format/control character "
+                    f"U+{code:04X}"
                 )
     return name, value
 
@@ -118,7 +130,7 @@ def validate_http_url(
         logger.warning(
             "Insecure allow_http=True enabled on {} for {}", component, sanitized
         )
-    return sanitized, sanitized
+    return url, sanitized
 
 
 def parse_credential_expiry(raw: Any) -> datetime | None:

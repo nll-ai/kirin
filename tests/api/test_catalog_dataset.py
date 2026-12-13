@@ -76,6 +76,10 @@ def test_normalize_add_files_explicit_and_zero_magic(tmp_path):
     with pytest.raises(InvalidPathError):
         normalize_add_files([""])
 
+    # Duplicate basenames from different directories rejected with InvalidPathError
+    with pytest.raises(InvalidPathError, match="Duplicate basename"):
+        normalize_add_files([tmp_path / "train/data.csv", tmp_path / "test/data.csv"])
+
     f1 = tmp_path / "raw.csv"
     f1.write_text("a,b\n1,2\n")
 

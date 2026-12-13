@@ -426,6 +426,16 @@ def test_presigned_redirect_strips_all_proxy_headers_and_checks_host():
         with pytest.raises(StorageError):
             no_redir.get_bytes("blobs/aa/bb")
 
+        # allow_presigned_redirects=True without allowed_redirect_hosts -> StorageConfigError
+        with pytest.raises(StorageConfigError):
+            HttpProxyBackend(
+                proxy_url,
+                token_provider="PROXY_SECRET_TOKEN",
+                allow_http=True,
+                allow_presigned_redirects=True,
+                allowed_redirect_hosts=None,
+            )
+
         # Disallowed redirect host -> StorageError
         wrong_host = HttpProxyBackend(
             proxy_url,

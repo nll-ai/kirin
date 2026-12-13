@@ -133,6 +133,21 @@ def test_http_credential_provider_vending_caching_and_security():
                 bearer_token="bad\r\ntoken",
                 allow_http=True,
             )
+        # Bidi format char in header value and invalid header name rejected
+        with pytest.raises(ValueError):
+            HttpCredentialProvider(
+                f"http://127.0.0.1:{port}/s3",
+                provider="s3",
+                headers={"X-Ok": "evil\u202evalue"},
+                allow_http=True,
+            )
+        with pytest.raises(ValueError):
+            HttpCredentialProvider(
+                f"http://127.0.0.1:{port}/s3",
+                provider="s3",
+                headers={"Bad Header Name": "v"},
+                allow_http=True,
+            )
 
         provider = HttpCredentialProvider(
             f"http://127.0.0.1:{port}/s3",
