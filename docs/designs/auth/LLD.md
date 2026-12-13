@@ -536,6 +536,11 @@ buffer_size=buffer_size)` inside a context manager:
      chunks (never buffering the whole object), read at most
      `min(end - pos + 1, total_size - pos)` bytes, close the connection, and
      advance `pos`.
+   - **Short read** (the body ends before `end - pos + 1` bytes arrive in
+     either the `206` or `200` branch, or before `pos` bytes are discarded in
+     the `200` branch): raise `StorageError`. `http.client` returns `b""`
+     quietly on a dropped connection, so without this guard a truncated range
+     would look like a short file.
    - `416 Range Not Satisfiable` (e.g., caller-supplied `size` exceeded true
      object size): raise `StorageError` (matching `STOR-OPS-038`).
    - `404 Not Found`: raise `ObjectNotFoundError`.

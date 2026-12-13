@@ -49,7 +49,9 @@
   requests when `total_size == 0`, `pos >= total_size`, or `requested == 0`,
   issuing `Range: bytes={pos}-{end}` for non-empty reads, stream-discarding
   `pos` bytes and reading at most `min(end - pos + 1, total_size - pos)` bytes
-  on `200 OK`, and raising `StorageError` on HTTP `416`.
+  on `200 OK`, and raising `StorageError` on HTTP `416`, on a body that ends
+  before `expected_len` bytes are read (either `206` or `200` branch), or on
+  a `200` body that ends before `pos` bytes are discarded.
 - [x] **AUTH-PRXY-014**: When `HttpProxyBackend.put_if_absent` uploads `bytes`
   or an `Iterable[bytes]`, the system shall send `PUT /v1/objects/{key}` with
   `If-None-Match: *` (`Content-Length` for `bytes`; HTTP/1.1

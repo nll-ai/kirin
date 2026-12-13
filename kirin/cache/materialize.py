@@ -443,15 +443,17 @@ class LocalFileView(Mapping[str, Path]):
         self.sorted_keys: tuple[str, ...] = tuple(sorted(commit.files.keys()))
         self.staged: dict[str, Path] = {}
         self.staging_dir: Path | None = None
+        self.owner_pid: int | None = None
         self.state: str = "init"  # "init" | "active" | "closed"
         self.view_lock = threading.Lock()
 
     def mark_fork_inactive(self) -> None:
         """Mark view inactive in a forked child without deleting parent staging dir.
 
-        The parent's staging path is retained so that, if the view is later exited
-        in the same process, ``__exit__`` can still clean it up. In a real fork
-        the child never reaches the parent's ``__exit__`` for this view.
+        Called from ``os.register_at_fork(after_in_child=...)`` so a forked child
+        can never use (or clean up) the parent's staging directory. The staging
+        path is retained so that same-process invalidation still cleans up on
+        ``__exit__``; a real child is blocked by the ``owner_pid`` guard.
         """
         self.view_lock = threading.Lock()
         self.state = "closed"
@@ -465,6 +467,7 @@ class LocalFileView(Mapping[str, Path]):
             if sys.platform != "win32":
                 os.chmod(staging, 0o700)
             self.staging_dir = staging
+            self.owner_pid = os.getpid()
             self.state = "active"
         view_id = id(self)
         ref = weakref.ref(self)
@@ -481,6 +484,9 @@ class LocalFileView(Mapping[str, Path]):
             self.staging_dir = None
             self.state = "closed"
             self.staged.clear()
+        # A forked child must never remove the parent's live staging directory.
+        if self.owner_pid is not None and os.getpid() != self.owner_pid:
+            return
         if staging is not None and staging.exists():
             try:
                 shutil.rmtree(staging)

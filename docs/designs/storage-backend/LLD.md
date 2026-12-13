@@ -1045,7 +1045,10 @@ def verify_cas_support(backend: StorageBackend) -> None:
     batches of `<= 1000` keys (matching S3 `DeleteObjects`), and on
     `FileNotFoundError` with `missing_ok=True` falls back to per-key deletes
     ignoring only `FileNotFoundError` (propagating auth/I/O errors
-    immediately).
+    immediately). With `missing_ok=False`, it first verifies every key via
+    `obstore.head()` and raises `ObjectNotFoundError` naming the first missing
+    key *before* any deletion, because bulk delete on S3 and `MemoryStore` is
+    silent about absent keys (all-or-nothing semantics).
 
 ## Error Handling
 

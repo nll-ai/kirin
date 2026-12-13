@@ -603,6 +603,19 @@ class HttpProxyBackend:
                     )
                 chunks.append(chunk)
             data = b"".join(chunks)
+            # A body shorter than its declared Content-Length means the proxy or a
+            # middlebox dropped the connection mid-response; never hand back
+            # silently truncated bytes.
+            if raw_cl is not None:
+                try:
+                    declared = int(raw_cl)
+                except ValueError:
+                    declared = None
+                if declared is not None and declared != len(data):
+                    raise StorageError(
+                        f"Proxy returned {len(data)} bytes for {valid_key!r} but "
+                        f"declared Content-Length {declared}"
+                    )
             info = self.info_from_headers(
                 valid_key, resp, fallback, size_override=len(data)
             )
@@ -632,14 +645,29 @@ class HttpProxyBackend:
                 raise self.map_http_error(
                     resp.status, resp.headers, key=valid_key, op="get_stream"
                 )
+            raw_cl = resp.getheader("Content-Length")
+            try:
+                declared: int | None = int(raw_cl) if raw_cl is not None else None
+            except ValueError:
+                declared = None
 
             def chunk_iter() -> Iterator[bytes]:
+                emitted = 0
                 try:
                     while True:
                         chunk = resp.read(chunk_size)
                         if not chunk:
                             break
+                        emitted += len(chunk)
                         yield chunk
+                    # http.client returns b"" quietly on a short body; enforce the
+                    # declared length so a mid-stream disconnect surfaces as an
+                    # error instead of a silently truncated stream.
+                    if declared is not None and emitted != declared:
+                        raise StorageError(
+                            f"Proxy stream for {valid_key!r} ended after {emitted} "
+                            f"bytes; declared Content-Length {declared}"
+                        )
                 except Exception as exc:
                     raise StorageError(
                         f"Proxy get_stream failed on {self.root_uri} ({valid_key!r}): "
@@ -651,7 +679,13 @@ class HttpProxyBackend:
             conn.close()
 
     def fetch_range(self, key: str, *, start: int, end: int) -> bytes:
-        """Fetch byte range [start, end] (inclusive) safely with 200/206/416 handling."""
+        """Fetch byte range [start, end] (inclusive) safely with 200/206/416 handling.
+
+        A short read (fewer bytes than the range before the connection ends)
+        is a transport failure, not EOF: ``http.client`` returns ``b""`` quietly
+        on a dropped connection, so without this guard a truncated range would
+        look like a short file to ``ProxyStreamReader``.
+        """
         expected_len = end - start + 1
         conn, resp, _ = self.open_get_response(key, range_header=f"bytes={start}-{end}")
         try:
@@ -671,6 +705,11 @@ class HttpProxyBackend:
                     if not chunk:
                         break
                     out.extend(chunk)
+                if len(out) != expected_len:
+                    raise StorageError(
+                        f"Proxy range for {key!r} ended after {len(out)} of "
+                        f"{expected_len} expected bytes"
+                    )
                 return bytes(out)
 
             if resp.status == 200:
@@ -679,7 +718,9 @@ class HttpProxyBackend:
                 while to_skip > 0:
                     skipped = resp.read(min(DISCARD_CHUNK_SIZE, to_skip))
                     if not skipped:
-                        return b""
+                        raise StorageError(
+                            f"Proxy body for {key!r} ended while seeking to byte {start}"
+                        )
                     to_skip -= len(skipped)
                 out = bytearray()
                 while len(out) < expected_len:
@@ -687,6 +728,11 @@ class HttpProxyBackend:
                     if not chunk:
                         break
                     out.extend(chunk)
+                if len(out) != expected_len:
+                    raise StorageError(
+                        f"Proxy range for {key!r} ended after {len(out)} of "
+                        f"{expected_len} expected bytes"
+                    )
                 return bytes(out)
 
             if resp.status == 416:

@@ -153,6 +153,10 @@
 - [x] **STOR-OPS-058**: If `obstore` raises `NotSupportedError` or a
   non-`LocalStore` raises `NotImplementedError`, then the system shall raise
   `StorageNotSupportedError`.
+- [x] **STOR-OPS-059**: If `delete_many` is called with `missing_ok=False` and any
+  key is absent, then the system shall raise `ObjectNotFoundError` naming the
+  first missing key before deleting any object (verified via `head()` because
+  bulk delete is silent about missing keys on S3 and `MemoryStore`).
 
 ## Related Documents
 

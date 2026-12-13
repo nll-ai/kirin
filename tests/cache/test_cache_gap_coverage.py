@@ -1,5 +1,6 @@
 """Coverage gap tests for cache: reflink/hardlink paths, fork handlers, eviction busy, symlink."""
 
+import errno
 import os
 import sys
 
@@ -14,17 +15,12 @@ from kirin.cache.store import LocalCache
 from kirin.cache.types import CacheConfig
 from kirin.engine.commits import CommitEngine
 from kirin.engine.types import FileAddition
-from kirin.exceptions import (
-    CacheError,
-    CachePermissionError,
-)
+from kirin.exceptions import CacheError, CachePermissionError
+from kirin.storage.obstore_backend import resolve_backend
 
 
 def make_commit(tmp_path, name="ds"):
-    backend_dir = tmp_path / "repo"
-    from kirin.storage.obstore_backend import resolve_backend
-
-    engine = CommitEngine(resolve_backend(backend_dir))
+    engine = CommitEngine(resolve_backend(tmp_path / "repo"))
     res = engine.commit(name, "c1", add_files=[FileAddition("a.txt", b"hello world")])
     return engine, res.manifest
 
@@ -41,7 +37,7 @@ def test_copy_or_reflink_auto_falls_back_and_explicit_reflink_raises(
     import kirin.cache.materialize as mat
 
     def fake_reflink(source, tmp):
-        raise OSError(18, "Invalid cross-device link")  # EXDEV
+        raise OSError(errno.EXDEV, "Invalid cross-device link")
 
     monkeypatch.setattr(mat, "attempt_reflink_to_temp", fake_reflink)
 
@@ -81,7 +77,9 @@ def test_copy_or_reflink_hardlink_success_and_fallback(tmp_path, monkeypatch):
     assert os.lstat(src).st_ino == os.lstat(dst).st_ino
     assert (os.lstat(dst).st_mode & 0o222) == 0  # read-only
 
-    # Verification failure -> copy fallback (distinct inode, writable temp copy)
+    # Verification failure -> copy fallback. Patch lstat so the inode check
+    # on src2 reports a bogus inode, then compare with the *real* lstat so the
+    # assertion cannot be satisfied by the patched values.
     src2 = tmp_path / "src2.bin"
     src2.write_bytes(b"fallback-payload")
     src2.chmod(0o600)
@@ -96,8 +94,6 @@ def test_copy_or_reflink_hardlink_success_and_fallback(tmp_path, monkeypatch):
         st_dev = 999
         st_mode = 0o100644
 
-    # Make the inode-verification lstat(src2) report a different inode so the
-    # hardlink verification fails and the code falls back to a plain copy.
     monkeypatch.setattr(
         mat.os,
         "lstat",
@@ -107,8 +103,10 @@ def test_copy_or_reflink_hardlink_success_and_fallback(tmp_path, monkeypatch):
     )
 
     copy_or_reflink(src2, dst2, mode="hardlink", overwrite=False)
+    monkeypatch.undo()
     assert dst2.read_bytes() == b"fallback-payload"
-    assert os.lstat(src2).st_ino != os.lstat(dst2).st_ino  # distinct copy
+    assert real_lstat(src2).st_ino != real_lstat(dst2).st_ino  # distinct copy
+    assert (real_lstat(dst2).st_mode & 0o222) != 0  # a copy stays writable
 
 
 # @spec CACHE-MAT-016
@@ -161,22 +159,22 @@ def test_symlink_planted_inside_cache_rejected(tmp_path):
 # @spec CACHE-EVCT-005
 def test_evict_returns_skipped_busy_when_lock_held(tmp_path):
     """evict() returns skipped_busy=True when another holder owns .evict.lock."""
-    cache = LocalCache(CacheConfig(cache_dir=tmp_path / "cache", max_bytes=100))
-    backend_dir = tmp_path / "repo"
-    from kirin.storage.obstore_backend import resolve_backend
+    if sys.platform == "win32":
+        pytest.skip("flock-based .evict.lock is POSIX-only")
+    import fcntl
 
-    engine = CommitEngine(resolve_backend(backend_dir))
-    res = engine.commit("ds", "c1", add_files=[FileAddition("a.txt", b"x" * 50)])
-    entry = res.manifest.files["a.txt"]
+    cache = LocalCache(CacheConfig(cache_dir=tmp_path / "cache"))
+    engine, manifest = make_commit(tmp_path)
+    entry = manifest.files["a.txt"]
     cache.get_or_fetch_blob(
         engine.blob_store, engine.backend.root_uri, entry.hash, entry.size
     )
 
-    # Hold the OS lock from the same process via a separate fd; flock is per-fd so
-    # a second non-blocking acquire on a different fd fails.
-    import fcntl
-
+    # flock is per-open-file-description, so a second fd on the same lock
+    # file cannot acquire it non-blockingly while the first holds it. The lock
+    # file is created lazily on first eviction, so create it explicitly here.
     lock_path = cache.cache_dir / ".evict.lock"
+    lock_path.touch(mode=0o600, exist_ok=True)
     fd = os.open(lock_path, os.O_RDWR)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -187,41 +185,65 @@ def test_evict_returns_skipped_busy_when_lock_held(tmp_path):
         fcntl.flock(fd, fcntl.LOCK_UN)
         os.close(fd)
 
-    # Once released, eviction proceeds normally
+    # Once released, eviction proceeds normally.
     rep2 = cache.evict()
     assert rep2.skipped_busy is False
 
 
 # @spec CACHE-MAT-024, CACHE-MAT-026
-def test_fork_hook_marks_inherited_views_inactive_without_deleting_staging(tmp_path):
-    """invalidate_views_after_fork marks inherited views inactive, keeps staging dir."""
+def test_fork_hook_marks_inherited_views_inactive_without_deleting_staging(
+    tmp_path, monkeypatch
+):
+    """The after_in_child hook disables inherited views but never deletes staging.
+
+    The hook runs in the *child*. We simulate that by calling the hook and
+    then making the view believe it is being exited from a different PID, which
+    is the exact situation the ``owner_pid`` guard protects.
+    """
     import kirin.cache.materialize as mat
 
     engine, manifest = make_commit(tmp_path)
+
+    # --- Scenario 1: a forked child exits an inherited view; staging must survive ---
     view = LocalFileView(manifest, engine.blob_store)
     with view as files:
         staged = files["a.txt"]
         staging_root = view.staging_dir
+        parent_pid = view.owner_pid
         assert staged.exists()
 
-        # Simulate the os.register_at_fork(after_in_child=...) hook.
         mat.invalidate_views_after_fork()
         assert view.state == "closed"
         with pytest.raises(RuntimeError):
             _ = view["a.txt"]
-        # Child must NOT delete the parent's staging dir.
+        # Child exiting the view must NOT remove the parent's staging dir.
+        with monkeypatch.context() as mp:
+            mp.setattr(mat.os, "getpid", lambda: parent_pid + 1)
+            view.__exit__(None, None, None)
         assert staging_root is not None and staging_root.exists()
         assert staged.exists()
 
-    # Parent exit cleans up normally.
-    assert staging_root is not None and not staging_root.exists()
+    # --- Scenario 2: same-process invalidation still cleans up on exit ---
+    view_same = LocalFileView(manifest, engine.blob_store)
+    with view_same as files_same:
+        assert files_same["a.txt"].exists()
+        root_same = view_same.staging_dir
+        mat.invalidate_views_after_fork()  # disables, but PID is unchanged
+        view_same.__exit__(None, None, None)
+        assert not root_same.exists()
+
+    # --- Scenario 3: a fresh parent view exits normally and cleans up ---
+    view2 = LocalFileView(manifest, engine.blob_store)
+    with view2 as files2:
+        assert files2["a.txt"].exists()
+        root2 = view2.staging_dir
+    assert root2 is not None and not root2.exists()
 
 
 # @spec CACHE-EVCT-021
 def test_clear_reports_remaining_bytes_accurately_on_single_catalog(tmp_path):
     """clear(root_uri=...) computes remaining_bytes across other namespaces."""
     cache = LocalCache(CacheConfig(cache_dir=tmp_path / "cache"))
-    from kirin.storage.obstore_backend import resolve_backend
 
     b1 = resolve_backend("memory://")
     b2 = resolve_backend("memory://")
