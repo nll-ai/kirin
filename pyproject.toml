@@ -13,6 +13,17 @@ dependencies = [
     "loguru",
 ]
 
+[project.optional-dependencies]
+aws = ["boto3>=1.35"]
+gcp = ["google-auth>=2.35", "requests>=2.32"]
+azure = ["azure-identity>=1.19"]
+all-auth = [
+    "boto3>=1.35",
+    "google-auth>=2.35",
+    "requests>=2.32",
+    "azure-identity>=1.19",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["kirin"]
 

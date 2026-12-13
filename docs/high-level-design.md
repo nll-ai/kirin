@@ -119,6 +119,9 @@ the core and depend only on the public Python API.
 ┌───────────────────────────────▼───────────────────────────────────┐
 │  4. Default Implementation: ObstoreBackend (`obstore`)            │
 │     Rust `object_store` -> Local FS, S3/R2/MinIO, GCS, Azure, Mem │
+│     + Optional Auth & Proxy (`kirin.auth`): credential providers, │
+│       cloud SDK bridges (`kirin[aws|gcp|azure]`),                 │
+│       HttpProxyBackend (HTTPS StorageBackend for locked networks) │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
@@ -332,17 +335,22 @@ eliminates this data-loss race cleanly in v1.
 - **Reference counting**: Fragile on object stores without multi-object
   transactions.
 
-### Decision 7: Explicit Cloud Configuration via URIs and Backend Injection
+### Decision 7: Explicit Cloud Configuration, Pluggable Auth & Proxy Injection
 
 **Choice**: Accept a storage URI (`local path`, `file://`, `memory://`,
 `s3://` / `s3a://`, `gs://`, `az://` / `azure://` / `abfs://` / `abfss://`)
 plus an optional `storage_options` dictionary, OR an already-built
 `StorageBackend` / `obstore` store instance. Rely on standard provider
 credential chains by default rather than duplicating provider-specific kwargs
-across every class. Catalog URIs and `storage_options` are treated as
-privileged configuration (never accepted raw from untrusted end users);
-`root_uri` and error output scrub embedded credentials and query tokens, and
-`http://`/`https://` are excluded from default URI string routing.
+across every class. Support CLI-free and locked-down enterprise setups through
+an auth-agnostic `kirin.auth` layer (pure-stdlib HTTP credential vending,
+external credential command helpers, S3-compatible presets, optional
+`kirin[aws|gcp|azure]` SDK providers, and an HTTPS `HttpProxyBackend`
+implementing `StorageBackend`) without adding any required core dependencies.
+Catalog URIs and `storage_options` are treated as privileged configuration
+(never accepted raw from untrusted end users); `root_uri` and error output
+scrub embedded credentials and query tokens, and `http://`/`https://` remain
+excluded from default URI string routing.
 
 **Rationale**: Removes provider-specific parameter sprawl (`aws_profile`,
 `gcs_token`, `gcs_project`, `azure_account_key`, etc.) from `Catalog` and
@@ -374,3 +382,4 @@ and prevents accidental credential leaks in logs and exceptions.
 - [Commit Engine & Concurrency LLD](./designs/commit-engine/LLD.md)
 - [Local Cache & File Materialization LLD](./designs/local-cache/LLD.md)
 - [Python Library API LLD](./designs/python-api/LLD.md)
+- [Authentication & Remote Proxy LLD](./designs/auth/LLD.md)

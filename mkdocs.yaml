@@ -10,3 +10,4 @@ nav:
       - Commit Engine: designs/commit-engine/LLD.md
       - Local Cache: designs/local-cache/LLD.md
       - Python API: designs/python-api/LLD.md
+      - Authentication & Proxy: designs/auth/LLD.md

@@ -108,6 +108,8 @@ builder validates its inputs via `validate_sha256()` or
 | `commit_key(name, commit_hash)` | `validate_dataset_name` + `validate_sha256` | `datasets/{name}/commits/{commit_hash}.json` |
 | `probe_key(token)` | `re.fullmatch(r"[0-9a-f]{32}", token)` | `.kirin-probe/{token}` |
 | `is_mutable_head_key(key)` | none | `True` iff key matches `datasets/<valid_name>/head.json` |
+| `is_internal_hidden_path(path)` | none | `True` iff first segment after `rstrip(". ").casefold()` is `.kirin-locks` or `.kirin-probe` |
+| `matches_segment_prefix(path, prefix)` | none | `True` iff `prefix is None` or `path == prefix` or `path.startswith(prefix + "/")` |
 
 Reserved internal top-level prefixes:
 
@@ -836,10 +838,11 @@ Notes on cloud `storage_options` and TLS safety:
   `file:///` and `memory://`).
 - `scrub_error_text(text: str) -> str`: redacts URL query strings
   (`?[^ \t\r\n"'<>]+` -> `?<redacted>`), URL `userinfo` (`://[^/@\s]+@` ->
-  `://<redacted>@`), `Authorization:` header values, `Bearer\s+\S+`, and
-  credential/signature key-value tokens (`sig=`, `Signature=`,
-  `X-Amz-Signature=`, `X-Amz-Security-Token=`, `X-Goog-Signature=`,
-  `X-Goog-Credential=`, `access_token=`, `api_key=`).
+  `://<redacted>@`), `Authorization:` header values, `Bearer\s+\S+`, AWS
+  access-key IDs (`AKIA[0-9A-Z]{16}`), and credential/signature key-value
+  tokens (`sig=`, `Signature=`, `X-Amz-Signature=`, `X-Amz-Security-Token=`,
+  `X-Goog-Signature=`, `X-Goog-Credential=`, `access_token=`, `api_key=`,
+  `SecretAccessKey`, `secret_access_key`, `password=`, `token=`).
 - Both `ObstoreBackend` operation wrappers AND `resolve_backend()` config error
   wrappers format translated messages using sanitized `root_uri` +
   `scrub_error_text(str(exc))` and raise **`from None`** so raw `obstore`

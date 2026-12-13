@@ -79,6 +79,9 @@ LLDs:
 - Core runtime `[project.dependencies]`:
   - `obstore`
   - `loguru`
+- Optional authentication extras (`[project.optional-dependencies]`, detailed in
+  the [Authentication & Remote Proxy LLD](../auth/LLD.md)): `aws`, `gcp`,
+  `azure`, and `all-auth` (imported lazily only inside `kirin.auth.cloud`).
 - Zero web, UI, CLI, notebook, or cloud-SDK packages (`fastapi`, `uvicorn`,
   `jinja2`, `boto3`, `s3fs`, `gcsfs`, `pillow`, `keyring`, `anywidget`,
   `typer`, `ipynbname`, `json5`, `pyprojroot`) in core dependencies.
@@ -101,7 +104,9 @@ LLDs:
 - **Cache & materialization types**: `CacheConfig`, `CacheStats`,
   `EvictionReport`, `LocalCache`, `LocalFileView`, `MaterializeReport`,
   `LinkMode`, `ViewLinkMode`
-- **Query types & module**: `MetadataPredicate`, `query`
+- **Query & auth subpackages**: `MetadataPredicate`, `query` (and `kirin.auth`
+  is a public subpackage with its own `kirin.auth.__all__` defined in the
+  [Authentication & Remote Proxy LLD](../auth/LLD.md))
 - **Exceptions**: `KirinError` plus all storage, engine, and cache exception
   subclasses from `kirin.exceptions`
 

@@ -12,9 +12,11 @@ USERINFO_RE = re.compile(r"://[^/@\s]+@")
 QUERY_RE = re.compile(r"\?[^ \t\r\n\"'<>]+")
 AUTH_HEADER_RE = re.compile(r"(?i)(authorization\s*:\s*)[^\r\n,;]+")
 BEARER_RE = re.compile(r"(?i)\bbearer\s+\S+")
+AWS_AKIA_RE = re.compile(r"\bAKIA[0-9A-Z]{16}\b")
 SECRET_PARAM_RE = re.compile(
     r"(?i)\b(sig|signature|x-amz-signature|x-amz-security-token|"
-    r"x-goog-signature|x-goog-credential|access_token|api_key)=[^&\s\"'<>]+"
+    r"x-goog-signature|x-goog-credential|access_token|api_key|"
+    r"secretaccesskey|secret_access_key|password|token)=[^&\s\"'<>]+"
 )
 
 
@@ -45,5 +47,6 @@ def scrub_error_text(text: str) -> str:
     redacted = QUERY_RE.sub("?<redacted>", redacted)
     redacted = AUTH_HEADER_RE.sub(r"\1<redacted>", redacted)
     redacted = BEARER_RE.sub("Bearer <redacted>", redacted)
+    redacted = AWS_AKIA_RE.sub("<redacted-key>", redacted)
     redacted = SECRET_PARAM_RE.sub(r"\1=<redacted>", redacted)
     return redacted

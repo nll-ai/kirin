@@ -250,3 +250,16 @@ def is_mutable_head_key(key: str) -> bool:
     except InvalidPathError:
         return False
     return True
+
+
+def is_internal_hidden_path(path: str) -> bool:
+    """Return True iff first segment after rstrip('. ').casefold() is internal."""
+    first = path.split("/", 1)[0].rstrip(". ").casefold()
+    return first in {".kirin-locks", ".kirin-probe"}
+
+
+def matches_segment_prefix(path: str, prefix: str | None) -> bool:
+    """Return True iff path lies under whole-segment boundary prefix."""
+    if prefix is None:
+        return True
+    return path == prefix or path.startswith(prefix + "/")

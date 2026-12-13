@@ -62,7 +62,9 @@ from kirin.exceptions import (
 )
 from kirin.storage.backend import StorageBackend
 from kirin.storage.layout import (
+    is_internal_hidden_path,
     is_mutable_head_key,
+    matches_segment_prefix,
     validate_storage_key,
     validate_storage_prefix,
 )
@@ -190,19 +192,6 @@ def to_obstore_update_mode(expected: ObjectVersion) -> dict[str, str]:
             "expected_version must contain at least one of e_tag or version"
         )
     return mode
-
-
-def is_internal_hidden_path(path: str) -> bool:
-    """Return True if path's first segment is a reserved internal directory."""
-    first = path.split("/", 1)[0].rstrip(". ").casefold()
-    return first in {".kirin-locks", ".kirin-probe"}
-
-
-def matches_segment_prefix(path: str, prefix: str | None) -> bool:
-    """Return True if path lies under whole-segment boundary prefix."""
-    if prefix is None:
-        return True
-    return path == prefix or path.startswith(prefix + "/")
 
 
 def is_link_or_junction(path: Path) -> bool:
