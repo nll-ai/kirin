@@ -1,139 +1,95 @@
-# https://setuptools.pypa.io/en/latest/userguide/quickstart.html
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
-build-backend = "setuptools.build_meta"
-
-[tool.black]
-line-length = 88
-target-version = ['py39']
-include = '\.pyi?$'
-exclude = '''
-
-(
-  /(
-      \.eggs         # exclude a few common directories in the
-    | \.git          # root of the project
-    | \.hg
-    | \.mypy_cache
-    | \.tox
-    | \.venv
-    | _build
-    | buck-out
-    | build
-    | dist
-  )/
-  | foo.py           # also separately exclude a file named foo.py in
-                     # the root of the project
-)
-'''
-
-[tool.interrogate]
-ignore-init-method = true
-ignore-init-module = false
-ignore-magic = false
-ignore-semiprivate = false
-ignore-private = false
-ignore-property-decorators = false
-ignore-module = false
-fail-under = 100
-exclude = ["setup.py", "docs", "build", "examples"]
-ignore-regex = ["^get$", "^mock_.*", ".*BaseClass.*"]
-verbose = 2
-quiet = false
-whitelist-regex = []
-color = true
-
-[tool.pytest.ini_options]
-addopts = "-v --cov --cov-report term-missing"
-testpaths = [
-    "tests",
-]
-
-[tool.isort]
-profile = "black"
-
-[tool.ruff]
-# See https://docs.astral.sh/ruff/rules/ for a list of rules.
-# See https://docs.astral.sh/ruff/configuration/#using-pyprojecttoml for configuration documentation
-select = ["E", "F", "I"]
-exclude = ["notebooks/*", "scripts/*"]
-
-[tool.setuptools]
-include-package-data = true
-
-[tool.setuptools.packages.find]
-where = ["."]
-
-[tool.setuptools.package-data]
-"kirin.widgets" = ["assets/**/*", "templates/**/*"]
-"kirin.web" = ["static/**/*", "templates/**/*"]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
 
 [project]
 name = "kirin"
 version = "0.0.15"
-dependencies = [
-    "pyprojroot",
-    "python-dotenv",
-    "typer",
-    "json5",
-    "fsspec",
-    "s3fs",  # For S3 support
-    "gcsfs",  # For Google Cloud Storage support
-    "fastapi",
-    "jinja2",
-    "python-multipart",
-    "python-slugify",
-    "keyring",
-    "boto3",
-    "loguru",  # Runtime logging
-    "uvicorn",  # Web server for CLI
-    "ipynbname",  # Jupyter notebook filename detection
-    "pillow",  # For image thumbnails and WebP encoding in web UI
-    "anywidget",
-]
+description = "Linear, content-addressed file versioning for Python across local disks and cloud object stores."
 readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "obstore",
+    "loguru",
+]
 
-[project.scripts]
-kirin = "kirin.cli:app"
+[project.optional-dependencies]
+aws = ["boto3>=1.35"]
+gcp = ["google-auth>=2.35", "requests>=2.32"]
+azure = ["azure-identity>=1.19"]
+all-auth = [
+    "boto3>=1.35",
+    "google-auth>=2.35",
+    "requests>=2.32",
+    "azure-identity>=1.19",
+]
+
+[tool.bumpversion]
+current_version = "0.0.15"
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["kirin"]
+
+[tool.hatch.build.targets.wheel.shared-data]
+# Also install the skill at the top-level `skills/` prefix so that agent
+# skill loaders that scan for `<site-packages>/skills/*/SKILL.md` find it.
+"kirin/skills/kirin" = "skills/kirin"
+
+[tool.hatch.build.targets.sdist]
+include = ["/kirin", "/tests", "/docs", "/README.md"]
+
+[tool.pytest.ini_options]
+addopts = "-v --cov=kirin --cov-report=term-missing"
+testpaths = ["tests"]
 
 [tool.coverage.run]
-omit = [
-    "tests/*",
-    "notebooks/*",
-]
+omit = ["tests/*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+# Line length is enforced on code by ruff-format (per Ruff formatter docs).
+ignore = ["E501"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
 platforms = ["osx-arm64", "linux-64"]
+
+[tool.pixi.dependencies]
+python = ">=3.13,<3.14"
 
 [tool.pixi.pypi-dependencies]
 kirin = { path = ".", editable = true }
 
 [tool.pixi.environments]
 default = { solve-group = "default" }
-docs = { features = ["docs"], solve-group = "default" }
 tests = { features = ["tests"], solve-group = "default" }
-
-[tool.pixi.feature.tests.tasks]
-test = "pytest --durations=10 --tb=short -v"
+docs = { features = ["docs"], solve-group = "default" }
 
 [tool.pixi.feature.tests.dependencies]
-# Conda packages for testing
 pytest = "*"
 pytest-cov = "*"
-matplotlib = "*"
-pillow = "*"
-plotly = "*"
-httpx = "*"
-scikit-learn = "*"
+ruff = "==0.8.4"
 
 [tool.pixi.feature.tests.pypi-dependencies]
-# PyPI-only packages for testing
-kaleido = "*"
+# PyPI-only packages for testing (wheel-building smoke test)
+build = "*"
+
+[tool.pixi.feature.tests.tasks]
+test = "pytest --durations=10 --tb=short"
+lint = "ruff check kirin tests && ruff format --check kirin tests"
 
 [tool.pixi.feature.docs.dependencies]
-mkdocs-material = "*"
 mkdocs = "*"
+mkdocs-material = "*"
 
 [tool.pixi.feature.docs.pypi-dependencies]
 mkdocstrings = { extras = ["python"] }
@@ -141,20 +97,3 @@ mkdocstrings = { extras = ["python"] }
 [tool.pixi.feature.docs.tasks]
 build-docs = "mkdocs build --clean"
 serve-docs = "mkdocs serve"
-
-
-[tool.pixi.tasks]
-setup-ssl = "python -m kirin.setup_ssl"
-
-[tool.pixi.dependencies]
-# NOTE: Only add dependencies here if absolutely necessary.
-# This section is for conda packages that cannot be installed via PyPI.
-#
-# - Runtime dependencies are automatically installed via editable kirin package
-#   (from [project.dependencies] in pyproject.toml)
-# - Notebooks manage their own dependencies via PEP 723 inline script metadata
-# - Test dependencies go in [tool.pixi.feature.tests.dependencies]
-# - Docs dependencies go in [tool.pixi.feature.docs.dependencies]
-#
-# Prefer adding dependencies to [project.dependencies] or feature-specific sections
-# rather than here, unless you specifically need a conda-only package.

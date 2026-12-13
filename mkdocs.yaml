@@ -1,71 +1,13 @@
-site_name: "kirin"
-site_url: https://nll-ai.github.io/kirin
-
-docs_dir: docs/
-
-# For more configuration on the theme, see https://squidfunk.github.io/mkdocs-material/setup/changing-the-colors/
+site_name: Kirin
+site_description: Linear, content-addressed file versioning for Python.
 theme:
   name: material
-  icon:
-    logo: "fontawesome/solid/book"
-  features:
-    - instant
-    - tabs
-    - content.code.copy
-  language: en
-# We customize the navigation by hand to control the order
-# in which pages show up.
-
 nav:
   - Home: index.md
-  - Getting Started:
-      - Quickstart: getting-started/quickstart.md
-      - Installation: getting-started/installation.md
-      - Core Concepts: getting-started/core-concepts.md
-  - Tutorials:
-      - "Your First Dataset": tutorials/first-dataset.md
-      - "Working with Commits": tutorials/commits.md
-      - "Cloud Storage Overview": tutorials/cloud-storage.md
-  - How-To Guides:
-      - "Track Model Training Data": how-to/track-model-data.md
-      - "Manage Multiple Datasets": how-to/manage-multiple-datasets.md
-      - "Setup Cloud Storage": how-to/setup-cloud-storage.md
-      - "Version Control Your Data Pipeline": how-to/version-control-pipeline.md
-  - Reference:
-      - "Storage Format": reference/storage-format.md
-  - Web UI:
-      - Overview: web-ui/overview.md
-      - Getting Started: web-ui/getting-started.md
-      - How-To Guide: web-ui/how-to.md
-      - Catalog Management: web-ui/catalog-management.md
-  - Cloud Storage Auth: cloud-storage-auth.md
-
-hooks:
-  - docs/hooks.py
-
-plugins:
-  - search
-# Taken from here: https://squidfunk.github.io/mkdocs-material/extensions/codehilite/
-markdown_extensions:
-  - codehilite
-  - admonition
-  - pymdownx.superfences:
-      custom_fences:
-        - name: mermaid
-          class: mermaid
-  - markdown.extensions.attr_list
-
-extra_css:
-  - apidocs.css
-
-extra_javascript:
-  - https://unpkg.com/mermaid@10/dist/mermaid.min.js
-  - config.js
-
-repo_name: "nll-ai/kirin"
-repo_url: "https://github.com/nll-ai/kirin"
-
-extra:
-  social:
-    - icon: "fontawesome/brands/github"
-      link: "https://github.com/ericmjl"
+  - High-Level Design: high-level-design.md
+  - Designs:
+      - Storage Backend: designs/storage-backend/LLD.md
+      - Commit Engine: designs/commit-engine/LLD.md
+      - Local Cache: designs/local-cache/LLD.md
+      - Python API: designs/python-api/LLD.md
+      - Authentication & Proxy: designs/auth/LLD.md
