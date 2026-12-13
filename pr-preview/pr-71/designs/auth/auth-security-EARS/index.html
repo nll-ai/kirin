@@ -544,9 +544,9 @@
 <li>[x] <strong>AUTH-SEC-007</strong>: If <code>allowed_redirect_hosts</code> passed to
   <code>HttpProxyBackend</code> is a bare <code>str</code> or <code>bytes</code>, then the system shall raise
   <code>TypeError</code>.</li>
-<li>[x] <strong>AUTH-SEC-008</strong>: If <code>allowed_redirect_hosts</code> passed to
-  <code>HttpProxyBackend</code> contains an empty or dot-only entry, then the system shall
-  raise <code>StorageConfigError</code>.</li>
+<li>[x] <strong>AUTH-SEC-008</strong>: If <code>allow_presigned_redirects=True</code> with
+  <code>allowed_redirect_hosts is None</code>, or if <code>allowed_redirect_hosts</code> contains an
+  empty or dot-only entry, then the system shall raise <code>StorageConfigError</code>.</li>
 <li>[x] <strong>AUTH-SEC-009</strong>: If a presigned redirect target host fails exact or DNS
   label-boundary suffix match against <code>allowed_redirect_hosts</code>, then the system
   shall raise <code>StorageError</code>.</li>

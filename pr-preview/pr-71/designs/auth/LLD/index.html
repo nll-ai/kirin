@@ -1605,13 +1605,13 @@ buffer_size=buffer_size)</code> inside a context manager:</p>
     <code>307</code> / <code>302</code> with an absolute <code>https://</code> <code>Location</code> URL (or <code>http://</code> only
     when <code>allow_http=True</code>), zero embedded <code>userinfo</code> (<code>StorageError</code> if
     present), max <strong>1</strong> hop.</li>
-<li><code>allowed_redirect_hosts</code>: rejects bare <code>str</code>/<code>bytes</code> (<code>TypeError</code>) and
-    empty or dot-only entries (<code>StorageConfigError</code>). Normalizes entries and
-    target host lowercase without trailing <code>.</code>, matching ONLY exact host or
-    DNS label-boundary suffix (<code>host == norm or host.endswith("." + norm)</code>),
-    raising <code>StorageError</code> on mismatch (documented: omitting
-    <code>allowed_redirect_hosts</code> trusts the proxy's <code>Location</code> host, with residual
-    blind-SSRF risk if the proxy is compromised).</li>
+<li><code>allowed_redirect_hosts</code>: <strong>required</strong> whenever
+    <code>allow_presigned_redirects=True</code> (omitting it raises <code>StorageConfigError</code>
+    to prevent SSRF). Rejects bare <code>str</code>/<code>bytes</code> (<code>TypeError</code>) and empty or
+    dot-only entries (<code>StorageConfigError</code>). Normalizes entries and target host
+    lowercase without trailing <code>.</code>, matching ONLY exact host or DNS
+    label-boundary suffix (<code>host == norm or host.endswith("." + norm)</code>),
+    raising <code>StorageError</code> on mismatch.</li>
 <li><strong>Complete header stripping</strong>: the redirected fetch builds a <strong>fresh
     request carrying ZERO proxy or caller headers</strong> (no <code>Authorization</code>, no
     <code>X-Kirin-Protocol-Version</code>, no <code>Cookie</code>, no custom caller <code>headers</code>) —
