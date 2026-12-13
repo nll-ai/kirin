@@ -447,10 +447,15 @@ class LocalFileView(Mapping[str, Path]):
         self.view_lock = threading.Lock()
 
     def mark_fork_inactive(self) -> None:
-        """Mark view inactive in a forked child without deleting parent staging dir."""
+        """Mark view inactive in a forked child without deleting parent staging dir.
+
+        The parent's staging path is retained so that, if the view is later exited
+        in the same process, ``__exit__`` can still clean it up. In a real fork
+        the child never reaches the parent's ``__exit__`` for this view.
+        """
         self.view_lock = threading.Lock()
         self.state = "closed"
-        self.staging_dir = None
+        self.staged.clear()
 
     def __enter__(self) -> LocalFileView:
         with self.view_lock:

@@ -104,8 +104,8 @@ def publish_temp_file(tmp_path: Path, dest_path: Path, *, overwrite: bool) -> No
             if os.path.lexists(dest_path):
                 raise FileExistsError(str(dest_path)) from None
             os.replace(tmp_path, dest_path)
-        else:
-            raise
+            return
+        raise
 
 
 class BlobStore:

@@ -900,6 +900,20 @@ class ObstoreBackend:
             self.guard_local(valid_key)
 
         def do_batches() -> None:
+            if not missing_ok:
+                # Bulk delete is silent for missing keys on S3/Memory, so verify
+                # existence upfront to honor missing_ok=False (matching delete()).
+                for valid_key in validated_keys:
+                    try:
+                        obstore.head(self.store, valid_key)
+                    except (FileNotFoundError, obs_exc.NotFoundError):
+                        raise ObjectNotFoundError(
+                            f"Object {valid_key!r} not found on {self.root_uri}"
+                        ) from None
+                    except Exception as exc:
+                        raise translate_obstore_error(
+                            exc, root_uri=self.root_uri, key=valid_key, op="delete_many"
+                        ) from None
             for start in range(0, len(validated_keys), DELETE_BATCH_SIZE):
                 batch = validated_keys[start : start + DELETE_BATCH_SIZE]
                 try:
